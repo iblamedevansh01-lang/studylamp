@@ -13,7 +13,7 @@
       --bg-mesh-1: rgba(255, 107, 74, 0.08);
       --bg-mesh-2: rgba(255, 179, 71, 0.07);
       --glass-bg: rgba(255, 255, 255, 0.78);
-      --glass-bg-strong: rgba(255, 255, 255, 0.92);
+      --glass-bg-strong: rgba(255, 255, 255, 0.93);
       --glass-subtle: rgba(242, 239, 233, 0.72);
       --glass-border: rgba(28, 27, 31, 0.08);
       --glass-specular: rgba(255, 255, 255, 0.95);
@@ -135,6 +135,7 @@
       transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
     }
     .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary {
       background: linear-gradient(135deg, var(--accent) 0%, #FF8E53 100%);
       color: #FFFFFF;
@@ -257,7 +258,7 @@
     }
 
     /* ==========================================================================
-       3. AUTHENTICATION SCREEN (SIGN IN / SIGN UP + INVITE BANNER)
+       3. AUTHENTICATION SCREEN (CLOUD SYNCED)
        ========================================================================== */
     .auth-screen {
       min-height: 100vh;
@@ -336,19 +337,7 @@
       font-size: 0.8rem;
       font-weight: 600;
       margin-bottom: 14px;
-    }
-    .saved-acct-chip {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      background: var(--glass-subtle);
-      border: 1px solid var(--glass-border);
-      margin-top: 6px;
-      font-size: 0.82rem;
-      font-weight: 700;
+      line-height: 1.45;
     }
 
     /* ==========================================================================
@@ -464,6 +453,14 @@
       font-weight: 600;
       color: var(--ink-secondary);
       box-shadow: var(--shadow-xs);
+    }
+    .cloud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      display: inline-block;
     }
     .top-actions {
       display: flex;
@@ -639,7 +636,7 @@
     }
 
     /* ==========================================================================
-       7. STUDY GROUPS & GROUP CHAT
+       7. STUDY ROOMS & GROUP CHAT
        ========================================================================== */
     .group-tabs {
       display: flex;
@@ -716,6 +713,9 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
+    }
+    .lamp-ring-live {
+      box-shadow: 0 0 0 3px var(--green), 0 0 14px rgba(34, 197, 94, 0.45);
     }
 
     /* ==========================================================================
@@ -874,7 +874,7 @@
 
     .feed-grid {
       display: grid;
-      grid-template-columns: 1fr 300px;
+      grid-template-columns: 1fr 310px;
       gap: 18px;
       align-items: start;
     }
@@ -1114,6 +1114,9 @@
       box-shadow: var(--shadow-lg);
       z-index: 230;
       white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     @media (max-width: 920px) {
@@ -1133,7 +1136,7 @@
 <body>
 
   <!-- ========================================================================
-       VIEW 0: AUTH SCREEN (SIGN IN / SIGN UP + INVITE LINK DETECTION)
+       VIEW 0: AUTH SCREEN (FIREBASE AUTH + CLOUD FIRESTORE)
        ======================================================================== -->
   <div id="view-auth" class="auth-screen">
     <div class="auth-top-corner">
@@ -1153,7 +1156,7 @@
         </div>
         <h1 style="font-size:1.35rem;font-weight:800;">Study Lamp</h1>
         <p style="font-size:0.8rem;color:var(--ink-muted);margin-top:2px;">
-          Focus Timer, Study Rooms &amp; Social Study Community
+          Cloud-Synced Focus Timer, Study Rooms &amp; Social Community
         </p>
       </div>
 
@@ -1169,7 +1172,7 @@
       <form id="form-signin" onsubmit="handleSignIn(event)">
         <div class="form-group">
           <label class="form-label" for="si-username">Username</label>
-          <input id="si-username" class="input-field" type="text" autocomplete="username" placeholder="Enter your username" required />
+          <input id="si-username" class="input-field" type="text" autocomplete="username" placeholder="e.g., aditya_yay" required />
         </div>
         <div class="form-group">
           <label class="form-label" for="si-password">Password</label>
@@ -1181,21 +1184,21 @@
             <span>Remember me on this device</span>
           </label>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Sign In to Study Lamp &rarr;</button>
+        <button type="submit" id="btn-signin-submit" class="btn btn-primary" style="width:100%;padding:12px;">Sign In to Study Lamp &rarr;</button>
       </form>
 
       <form id="form-signup" class="hidden" onsubmit="handleSignUp(event)">
         <div class="form-group">
           <label class="form-label" for="su-display">Display Name</label>
-          <input id="su-display" class="input-field" type="text" placeholder="e.g., Aarav Sharma" required />
+          <input id="su-display" class="input-field" type="text" placeholder="e.g., Aditya" required />
         </div>
         <div class="form-group">
-          <label class="form-label" for="su-username">Username (unique)</label>
-          <input id="su-username" class="input-field" type="text" autocomplete="username" placeholder="e.g., aarav_jee" required />
+          <label class="form-label" for="su-username">Username (unique across all devices)</label>
+          <input id="su-username" class="input-field" type="text" autocomplete="username" placeholder="e.g., aditya_yay" required />
         </div>
         <div class="form-group">
-          <label class="form-label" for="su-password">Password (min 4 characters)</label>
-          <input id="su-password" class="input-field" type="password" autocomplete="new-password" placeholder="Create a password" minlength="4" required />
+          <label class="form-label" for="su-password">Password (min 6 characters)</label>
+          <input id="su-password" class="input-field" type="password" autocomplete="new-password" placeholder="Create a password (6+ chars)" minlength="6" required />
         </div>
         <div class="form-group">
           <label class="form-label" for="su-goal">Target Exam / Goal Badge (optional)</label>
@@ -1207,14 +1210,12 @@
             <span>Remember me on this device</span>
           </label>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">Create Account &amp; Start Fresh &rarr;</button>
+        <button type="submit" id="btn-signup-submit" class="btn btn-primary" style="width:100%;padding:12px;">Create Cloud Account &rarr;</button>
       </form>
 
-      <div id="saved-accounts-section" class="hidden" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--glass-border);">
-        <div style="font-size:0.72rem;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.05em;">
-          Quick Account Switcher
-        </div>
-        <div id="saved-accounts-list"></div>
+      <div style="margin-top:16px;text-align:center;font-size:0.73rem;color:var(--ink-muted);display:flex;align-items:center;justify-content:center;gap:6px;">
+        <span class="cloud-dot"></span>
+        <span>Connected to Study Lamp Cloud (studylamp-1cf49)</span>
       </div>
     </div>
   </div>
@@ -1223,7 +1224,6 @@
        MAIN APPLICATION SHELL
        ======================================================================== -->
   <div id="view-app" class="app-layout hidden">
-    <!-- Desktop Left Sidebar -->
     <aside class="sidebar">
       <div>
         <div class="brand-lockup">
@@ -1234,7 +1234,7 @@
           </div>
           <div>
             <div style="font-size:1.06rem;font-weight:800;">Study Lamp</div>
-            <div style="font-size:0.72rem;color:var(--ink-muted);font-weight:600;">Focus &amp; Study Community</div>
+            <div style="font-size:0.72rem;color:var(--ink-muted);font-weight:600;">Cloud Focus Community</div>
           </div>
         </div>
 
@@ -1334,11 +1334,12 @@
       </div>
     </aside>
 
-    <!-- Main Content Stage -->
+    <!-- Main Stage -->
     <main class="main-stage">
       <div class="stage-inner">
         <header class="top-bar">
           <div class="date-pill">
+            <span class="cloud-dot" title="Cloud Synced"></span>
             <span id="top-date-str">Sat, Nov 28</span>
             <span id="top-dday-chip" class="hidden" style="color:var(--accent);font-weight:800;"></span>
           </div>
@@ -1397,7 +1398,7 @@
           <div id="subjects-container"></div>
         </section>
 
-        <!-- TAB 2: SOCIAL FEED, 24H STORIES & DISCOVER -->
+        <!-- TAB 2: SOCIAL FEED, 24H STORIES & GLOBAL STUDENT SEARCH -->
         <section id="view-feed" class="hidden">
           <div class="section-header">
             <h2 class="section-title">Study Feed &amp; Stories</h2>
@@ -1415,9 +1416,12 @@
             <div id="feed-posts-container"></div>
 
             <aside class="glass-card" style="padding:16px;">
-              <h3 style="font-size:0.9rem;font-weight:800;margin-bottom:10px;">Discover Students</h3>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h3 style="font-size:0.9rem;font-weight:800;">Discover Students</h3>
+                <span id="global-student-count" style="font-size:0.7rem;color:var(--ink-muted);font-weight:700;">Cloud Directory</span>
+              </div>
               <input id="inp-discover-search" class="input-field" style="margin-bottom:10px;padding:8px 12px;font-size:0.82rem;" type="text" placeholder="Search @username or name..." oninput="renderFeedView()" />
-              <div id="discover-users-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <div id="discover-users-list" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;"></div>
             </aside>
           </div>
         </section>
@@ -1447,7 +1451,7 @@
           <div id="groups-container"></div>
         </section>
 
-        <!-- TAB 5: INSIGHTS (24H TIMELINE, PERIOD BREAKDOWN & HEATMAP) -->
+        <!-- TAB 5: INSIGHTS -->
         <section id="view-insights" class="hidden">
           <div class="kpi-trio">
             <div class="glass-card" style="padding:16px;">
@@ -1646,7 +1650,6 @@
   <!-- ========================================================================
        ALL MODALS (SUBJECT, ROOM, JOIN LINK, POST, STORY, VIEWER, PROFILE, BLOCK)
        ======================================================================== -->
-  <!-- Add Subject Modal -->
   <div id="modal-subject" class="modal-backdrop hidden">
     <div class="modal-card">
       <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:14px;">Add Study Subject</h3>
@@ -1669,7 +1672,6 @@
     </div>
   </div>
 
-  <!-- Create Study Room Modal -->
   <div id="modal-create-group" class="modal-backdrop hidden">
     <div class="modal-card">
       <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:14px;">Create a Study Room</h3>
@@ -1688,7 +1690,6 @@
     </div>
   </div>
 
-  <!-- Join Study Room via Invite Link / Code Modal -->
   <div id="modal-join-group" class="modal-backdrop hidden">
     <div class="modal-card">
       <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:8px;">Join Study Room</h3>
@@ -1703,7 +1704,6 @@
     </div>
   </div>
 
-  <!-- Create Social Study Post Modal -->
   <div id="modal-create-post" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1733,7 +1733,6 @@
     </div>
   </div>
 
-  <!-- Create 24-Hour Study Story Modal -->
   <div id="modal-create-story" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1801,7 +1800,6 @@
     </div>
   </div>
 
-  <!-- Edit Profile Modal -->
   <div id="modal-edit-profile" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1841,7 +1839,6 @@
     </div>
   </div>
 
-  <!-- Share Post to DM Modal -->
   <div id="modal-share-post" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -1852,7 +1849,6 @@
     </div>
   </div>
 
-  <!-- Blocked Accounts Modal -->
   <div id="modal-blocked-users" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -1866,7 +1862,6 @@
     </div>
   </div>
 
-  <!-- Followers / Following List Modal -->
   <div id="modal-connections" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -1877,7 +1872,6 @@
     </div>
   </div>
 
-  <!-- Allowed Tool Modal -->
   <div id="modal-tool" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1890,19 +1884,52 @@
 
   <div id="toast" class="toast-pill hidden"></div>
 
-  <script>
-    /* ==========================================================================
-       1. STORAGE KEYS & APPLICATION STATE
-       ========================================================================== */
-    const USERS_KEY = "studylamp_users_v5";
-    const SESSION_KEY = "studylamp_session_v5";
-    const GROUPS_KEY = "studylamp_groups_v5";
-    const POSTS_KEY = "studylamp_posts_v5";
-    const STORIES_KEY = "studylamp_stories_v5";
-    const DMS_KEY = "studylamp_dms_v5";
-    const NOTIFS_KEY = "studylamp_notifs_v5";
-    const THEME_KEY = "studylamp_theme_v5";
+  <!-- ========================================================================
+       FIREBASE MODULAR SDK + REAL-TIME CLOUD ENGINE (studylamp-1cf49)
+       ======================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      setPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      onSnapshot,
+      arrayUnion,
+      arrayRemove
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+    const firebaseConfig = {
+      apiKey: "AIzaSyCcLFNAqYwnqxMz889GIu6arZ4ykNT_-6U",
+      authDomain: "studylamp-1cf49.firebaseapp.com",
+      projectId: "studylamp-1cf49",
+      storageBucket: "studylamp-1cf49.firebasestorage.app",
+      messagingSenderId: "761679715531",
+      appId: "1:761679715531:web:30bb8b2bed8d812964cf4e",
+      measurementId: "G-TCJNTP0GEH"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    /* ========================================================================
+       1. REAL-TIME CLOUD CACHE & STATE
+       ======================================================================== */
+    const THEME_KEY = "studylamp_theme_pref";
     const SWATCH_COLORS = ["#FF6B4A", "#3B82F6", "#10B981", "#8B5CF6", "#F59E0B", "#EC4899", "#06B6D4"];
     const STORY_GRADIENTS = [
       "linear-gradient(155deg, #FF6B4A 0%, #FF964F 55%, #F59E0B 100%)",
@@ -1911,6 +1938,14 @@
       "linear-gradient(155deg, #18181B 0%, #3F3F46 55%, #FF6B4A 100%)",
       "linear-gradient(155deg, #831843 0%, #DB2777 55%, #FB7185 100%)"
     ];
+
+    let usersByUsername = {};
+    let groupsList = [];
+    let postsList = [];
+    let storiesList = [];
+    let dmThreadsMap = {};
+    let notificationsList = [];
+    let unsubscribers = [];
 
     let currentUser = null;
     let activeTabName = "timer";
@@ -1946,42 +1981,9 @@
       intervalId: null
     };
 
-    /* ==========================================================================
-       2. SAFE STORAGE, ESCAPING & IMAGE COMPRESSION HELPERS
-       ========================================================================== */
-    function readJson(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (e) {
-        return fallback;
-      }
+    function usernameToEmail(uname) {
+      return `${uname}@studylamp.app`;
     }
-
-    function writeJson(key, val) {
-      try {
-        localStorage.setItem(key, JSON.stringify(val));
-      } catch (e) {
-        showToast("Storage limit reached. Try removing older large images.");
-      }
-    }
-
-    function getAllUsers() { return readJson(USERS_KEY, {}); }
-    function saveAllUsers(obj) { writeJson(USERS_KEY, obj); }
-    function getAllGroups() { return readJson(GROUPS_KEY, []); }
-    function saveAllGroups(arr) { writeJson(GROUPS_KEY, arr); }
-    function getAllPosts() { return readJson(POSTS_KEY, []); }
-    function saveAllPosts(arr) { writeJson(POSTS_KEY, arr); }
-    function getAllStories() {
-      const all = readJson(STORIES_KEY, []);
-      const cutoff = Date.now() - 24 * 3600 * 1000;
-      return all.filter(s => s && s.ts > cutoff);
-    }
-    function saveAllStories(arr) { writeJson(STORIES_KEY, arr); }
-    function getAllDmThreads() { return readJson(DMS_KEY, {}); }
-    function saveAllDmThreads(obj) { writeJson(DMS_KEY, obj); }
-    function getAllNotifications() { return readJson(NOTIFS_KEY, []); }
-    function saveAllNotifications(arr) { writeJson(NOTIFS_KEY, arr); }
 
     function ensureUserDefaults(u) {
       if (!u || typeof u !== "object") return;
@@ -1999,21 +2001,21 @@
       if (typeof u.isPrivate !== "boolean") u.isPrivate = true;
     }
 
+    async function syncUserFieldsToCloud(username, partialData) {
+      if (!username) return;
+      try {
+        await setDoc(doc(db, "users", username), partialData, { merge: true });
+      } catch (err) {
+        console.error("Cloud sync error:", err);
+        showToast("Cloud sync warning: check Firestore rules.");
+      }
+    }
+
     function persistCurrentUser() {
       if (!currentUser) return;
       ensureUserDefaults(currentUser);
-      const users = getAllUsers();
-      users[currentUser.username] = currentUser;
-      saveAllUsers(users);
-    }
-
-    function refreshCurrentUserFromStore() {
-      if (!currentUser) return;
-      const users = getAllUsers();
-      if (users[currentUser.username]) {
-        currentUser = users[currentUser.username];
-        ensureUserDefaults(currentUser);
-      }
+      usersByUsername[currentUser.username] = currentUser;
+      syncUserFieldsToCloud(currentUser.username, currentUser);
     }
 
     function escapeHtml(str) {
@@ -2025,21 +2027,12 @@
         .replace(/'/g, "&#39;");
     }
 
-    function hashPassword(pwd) {
-      let h = 2166136261;
-      for (let i = 0; i < pwd.length; i++) {
-        h ^= pwd.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return "lamp_" + (h >>> 0).toString(16);
-    }
-
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add("hidden"), 2800);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3000);
     }
 
     function compressImageToDataUrl(file, maxDim, callback) {
@@ -2063,7 +2056,7 @@
           canvas.height = h;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
-          callback(canvas.toDataURL("image/jpeg", 0.78));
+          callback(canvas.toDataURL("image/jpeg", 0.72));
         };
         img.src = ev.target.result;
       };
@@ -2072,7 +2065,7 @@
 
     function renderAvatarHtml(userOrName, sizePx) {
       const u = typeof userOrName === "string"
-        ? (getAllUsers()[userOrName] || { displayName: userOrName, username: userOrName, pfp: "" })
+        ? (usersByUsername[userOrName] || { displayName: userOrName, username: userOrName, pfp: "" })
         : (userOrName || { displayName: "?", username: "?", pfp: "" });
       const initials = (u.displayName || u.username || "?").slice(0, 2).toUpperCase();
       const fontPx = Math.max(11, Math.round(sizePx * 0.36));
@@ -2090,9 +2083,110 @@
       return `${Math.floor(diffSec / 86400)}d ago`;
     }
 
-    /* ==========================================================================
+    /* ========================================================================
+       2. REAL-TIME FIRESTORE LISTENERS
+       ======================================================================== */
+    function detachAllCloudListeners() {
+      unsubscribers.forEach(unsub => { try { unsub(); } catch (e) {} });
+      unsubscribers = [];
+    }
+
+    function startCloudRealtimeListeners() {
+      detachAllCloudListeners();
+
+      // 1. All Users Directory
+      unsubscribers.push(
+        onSnapshot(collection(db, "users"), (snap) => {
+          const map = {};
+          snap.forEach(d => {
+            const data = d.data();
+            ensureUserDefaults(data);
+            map[data.username] = data;
+          });
+          usersByUsername = map;
+          if (currentUser && usersByUsername[currentUser.username]) {
+            currentUser = usersByUsername[currentUser.username];
+            updateSidebarUserCard();
+            updateGlobalBadges();
+          }
+          if (activeTabName === "feed") renderFeedView();
+          if (activeTabName === "groups") renderGroupsView();
+          if (activeTabName === "profile") renderProfileView(viewedProfileUsername || currentUser.username);
+          if (activeTabName === "messages") renderMessagesView();
+        }, (err) => {
+          console.error("Users listener error:", err);
+        })
+      );
+
+      // 2. Study Rooms
+      unsubscribers.push(
+        onSnapshot(collection(db, "rooms"), (snap) => {
+          const arr = [];
+          snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+          arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          groupsList = arr;
+          if (activeTabName === "groups") renderGroupsView();
+        })
+      );
+
+      // 3. Social Posts
+      unsubscribers.push(
+        onSnapshot(collection(db, "posts"), (snap) => {
+          const arr = [];
+          snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+          arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          postsList = arr;
+          if (activeTabName === "feed") renderFeedView();
+          if (activeTabName === "profile") renderProfileView(viewedProfileUsername || currentUser.username);
+        })
+      );
+
+      // 4. 24-Hour Stories
+      unsubscribers.push(
+        onSnapshot(collection(db, "stories"), (snap) => {
+          const cutoff = Date.now() - 24 * 3600 * 1000;
+          const arr = [];
+          snap.forEach(d => {
+            const s = { id: d.id, ...d.data() };
+            if (s.ts > cutoff) arr.push(s);
+          });
+          arr.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+          storiesList = arr;
+          if (activeTabName === "feed") renderFeedView();
+        })
+      );
+
+      // 5. Direct Message Threads
+      unsubscribers.push(
+        onSnapshot(collection(db, "chats"), (snap) => {
+          const map = {};
+          snap.forEach(d => {
+            map[d.id] = d.data().messages || [];
+          });
+          dmThreadsMap = map;
+          updateGlobalBadges();
+          if (activeTabName === "messages") renderMessagesView();
+        })
+      );
+
+      // 6. Notifications
+      unsubscribers.push(
+        onSnapshot(collection(db, "notifications"), (snap) => {
+          const arr = [];
+          snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+          arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          notificationsList = arr;
+          updateGlobalBadges();
+          if (!document.getElementById("notif-backdrop").classList.contains("hidden")) {
+            renderNotificationsDrawer();
+          }
+        })
+      );
+    }
+
+    /* ========================================================================
        3. INVITE LINK DETECTION & GENERATION
-       ========================================================================== */
+       ======================================================================== */
     function extractInviteCodeFromString(rawStr) {
       if (!rawStr) return null;
       const match = String(rawStr).toUpperCase().match(/LAMP-[A-Z0-9]{4,8}/);
@@ -2136,7 +2230,7 @@
       }
     }
 
-    function processPendingInviteAfterLogin() {
+    async function processPendingInviteAfterLogin() {
       if (!pendingInviteCode || !currentUser) return;
       const code = pendingInviteCode;
       pendingInviteCode = null;
@@ -2145,31 +2239,32 @@
         window.history.replaceState({}, document.title, cleanUrl);
       } catch (e) {}
 
-      const groups = getAllGroups();
-      let target = groups.find(g => g.inviteCode === code);
-      if (!target) {
-        target = {
-          id: "grp_" + Date.now(),
+      const roomId = `room_${code}`;
+      const roomRef = doc(db, "rooms", roomId);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) {
+        await setDoc(roomRef, {
           name: `Study Room ${code}`,
           desc: "Joined via Study Lamp Invite Link",
           inviteCode: code,
           members: [currentUser.username],
-          messages: []
-        };
-        groups.unshift(target);
-      } else if (!target.members.includes(currentUser.username)) {
-        target.members.push(currentUser.username);
+          messages: [],
+          createdAt: Date.now()
+        });
+      } else {
+        await updateDoc(roomRef, {
+          members: arrayUnion(currentUser.username)
+        });
       }
-      saveAllGroups(groups);
-      currentUser.activeGroupId = target.id;
+      currentUser.activeGroupId = roomId;
       persistCurrentUser();
       switchTab("groups");
-      showToast(`Joined "${target.name}" via Invite Link!`);
+      showToast(`Joined Study Room ${code}!`);
     }
 
-    /* ==========================================================================
-       4. THEME & AUTHENTICATION
-       ========================================================================== */
+    /* ========================================================================
+       4. THEME & FIREBASE AUTHENTICATION
+       ======================================================================== */
     function applySavedTheme() {
       let t = "light";
       try { t = localStorage.getItem(THEME_KEY) || "light"; } catch (e) {}
@@ -2202,104 +2297,161 @@
       box.classList.remove("hidden");
     }
 
-    function renderSavedAccountsOnAuth() {
-      const list = Object.values(getAllUsers());
-      const sec = document.getElementById("saved-accounts-section");
-      const box = document.getElementById("saved-accounts-list");
-      if (list.length === 0) {
-        sec.classList.add("hidden");
-        return;
+    function formatFirebaseAuthError(err) {
+      const code = err && err.code ? err.code : "";
+      if (code === "auth/operation-not-allowed") {
+        return "Enable Email/Password sign-in in your Firebase Console (Authentication → Sign-in method → Email/Password → Enable).";
       }
-      sec.classList.remove("hidden");
-      box.innerHTML = list.map(u => `
-        <button type="button" class="saved-acct-chip" onclick="prefillSignIn('${escapeHtml(u.username)}')">
-          <span>${escapeHtml(u.displayName)} <span style="color:var(--ink-muted);font-weight:600;">(@${escapeHtml(u.username)})</span></span>
-          <span style="color:var(--accent);font-size:0.74rem;">Select &rarr;</span>
-        </button>
-      `).join("");
+      if (code === "auth/email-already-in-use") {
+        return "That username is already registered in Study Lamp Cloud. Please Sign In or choose another username.";
+      }
+      if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+        return "Incorrect username or password.";
+      }
+      if (code === "auth/weak-password") {
+        return "Password must be at least 6 characters.";
+      }
+      if (code === "permission-denied") {
+        return "Firestore permission denied. Make sure Cloud Firestore is created in Test Mode in your Firebase Console.";
+      }
+      return err.message || "Authentication failed. Please try again.";
     }
 
-    function prefillSignIn(username) {
-      switchAuthTab("SIGNIN");
-      document.getElementById("si-username").value = username;
-      document.getElementById("si-password").focus();
-    }
-
-    function handleSignUp(ev) {
+    async function handleSignUp(ev) {
       ev.preventDefault();
+      const btn = document.getElementById("btn-signup-submit");
       const displayName = document.getElementById("su-display").value.trim();
       const username = document.getElementById("su-username").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
       const password = document.getElementById("su-password").value;
       const goalBadge = document.getElementById("su-goal").value.trim();
       const remember = document.getElementById("su-remember").checked;
 
-      if (!displayName || !username) {
-        showAuthError("Please enter a valid Display Name and Username.");
-        return;
-      }
-      const users = getAllUsers();
-      if (users[username]) {
-        showAuthError(`Username "@${username}" already exists. Sign in or pick another.`);
+      if (!displayName || username.length < 3) {
+        showAuthError("Username must be at least 3 characters (letters, numbers, underscore).");
         return;
       }
 
-      const newUser = {
-        username,
-        displayName,
-        passwordHash: hashPassword(password),
-        pfp: "",
-        bio: "",
-        goalBadge,
-        isPrivate: true,
-        ddayTitle: "",
-        ddayDate: "",
-        dailyGoalHours: 8,
-        scratchpad: "",
-        liveSubject: null,
-        subjects: [],
-        sessions: [],
-        tasks: [],
-        followers: [],
-        following: [],
-        incomingRequests: [],
-        outgoingRequests: [],
-        blockedUsers: [],
-        activeGroupId: null
-      };
+      btn.disabled = true;
+      btn.textContent = "Creating Cloud Account...";
+      document.getElementById("auth-error-box").classList.add("hidden");
 
-      users[username] = newUser;
-      saveAllUsers(users);
-      completeLogin(newUser, remember);
+      try {
+        await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+
+        // Check if username already exists in Firestore
+        const existingSnap = await getDoc(doc(db, "users", username));
+        if (existingSnap.exists()) {
+          showAuthError(`Username "@${username}" is already taken. Please choose another or Sign In.`);
+          btn.disabled = false;
+          btn.textContent = "Create Cloud Account →";
+          return;
+        }
+
+        const cred = await createUserWithEmailAndPassword(auth, usernameToEmail(username), password);
+        const newUser = {
+          uid: cred.user.uid,
+          username,
+          displayName,
+          pfp: "",
+          bio: "",
+          goalBadge,
+          isPrivate: true,
+          ddayTitle: "",
+          ddayDate: "",
+          dailyGoalHours: 8,
+          scratchpad: "",
+          liveSubject: null,
+          subjects: [],
+          sessions: [],
+          tasks: [],
+          followers: [],
+          following: [],
+          incomingRequests: [],
+          outgoingRequests: [],
+          blockedUsers: [],
+          activeGroupId: null,
+          createdAt: Date.now()
+        };
+
+        await setDoc(doc(db, "users", username), newUser);
+        usersByUsername[username] = newUser;
+        await enterAppAsUser(newUser);
+      } catch (err) {
+        console.error(err);
+        showAuthError(formatFirebaseAuthError(err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Cloud Account →";
+      }
     }
 
-    function handleSignIn(ev) {
+    async function handleSignIn(ev) {
       ev.preventDefault();
-      const username = document.getElementById("si-username").value.trim().toLowerCase();
+      const btn = document.getElementById("btn-signin-submit");
+      const username = document.getElementById("si-username").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
       const password = document.getElementById("si-password").value;
       const remember = document.getElementById("si-remember").checked;
 
-      const users = getAllUsers();
-      const found = users[username];
-      if (!found || found.passwordHash !== hashPassword(password)) {
-        showAuthError("Invalid username or password.");
+      if (!username) {
+        showAuthError("Please enter your username.");
         return;
       }
-      ensureUserDefaults(found);
-      completeLogin(found, remember);
+
+      btn.disabled = true;
+      btn.textContent = "Signing In...";
+      document.getElementById("auth-error-box").classList.add("hidden");
+
+      try {
+        await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+        const cred = await signInWithEmailAndPassword(auth, usernameToEmail(username), password);
+
+        const userRef = doc(db, "users", username);
+        const snap = await getDoc(userRef);
+        let profileData;
+        if (snap.exists()) {
+          profileData = snap.data();
+        } else {
+          profileData = {
+            uid: cred.user.uid,
+            username,
+            displayName: username,
+            pfp: "",
+            bio: "",
+            goalBadge: "",
+            isPrivate: true,
+            ddayTitle: "",
+            ddayDate: "",
+            dailyGoalHours: 8,
+            scratchpad: "",
+            liveSubject: null,
+            subjects: [],
+            sessions: [],
+            tasks: [],
+            followers: [],
+            following: [],
+            incomingRequests: [],
+            outgoingRequests: [],
+            blockedUsers: [],
+            activeGroupId: null,
+            createdAt: Date.now()
+          };
+          await setDoc(userRef, profileData);
+        }
+        ensureUserDefaults(profileData);
+        usersByUsername[username] = profileData;
+        await enterAppAsUser(profileData);
+      } catch (err) {
+        console.error(err);
+        showAuthError(formatFirebaseAuthError(err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In to Study Lamp →";
+      }
     }
 
-    function completeLogin(userObj, remember) {
+    async function enterAppAsUser(userObj) {
       ensureUserDefaults(userObj);
       currentUser = userObj;
-      try {
-        if (remember) {
-          localStorage.setItem(SESSION_KEY, userObj.username);
-          sessionStorage.removeItem(SESSION_KEY);
-        } else {
-          sessionStorage.setItem(SESSION_KEY, userObj.username);
-          localStorage.removeItem(SESSION_KEY);
-        }
-      } catch (e) {}
 
       clearInterval(activeFocus.intervalId);
       activeFocus.running = false;
@@ -2309,9 +2461,11 @@
       updateSidebarUserCard();
       document.getElementById("view-auth").classList.add("hidden");
       document.getElementById("view-app").classList.remove("hidden");
+
+      startCloudRealtimeListeners();
       updateGlobalBadges();
       switchTab("timer");
-      processPendingInviteAfterLogin();
+      await processPendingInviteAfterLogin();
     }
 
     function updateSidebarUserCard() {
@@ -2321,24 +2475,20 @@
       document.getElementById("sb-username").textContent = `@${currentUser.username}`;
     }
 
-    function signOutUser() {
-      if (activeFocus.running) finishFocusSession();
-      persistCurrentUser();
+    async function signOutUser() {
+      if (activeFocus.running) await finishFocusSession();
+      detachAllCloudListeners();
       currentUser = null;
-      try {
-        localStorage.removeItem(SESSION_KEY);
-        sessionStorage.removeItem(SESSION_KEY);
-      } catch (e) {}
+      await signOut(auth);
       document.getElementById("si-password").value = "";
       document.getElementById("view-app").classList.add("hidden");
       document.getElementById("view-auth").classList.remove("hidden");
-      renderSavedAccountsOnAuth();
       showToast("Signed out safely.");
     }
 
-    /* ==========================================================================
+    /* ========================================================================
        5. NAVIGATION, BADGES & NOTIFICATIONS
-       ========================================================================== */
+       ======================================================================== */
     function switchTab(tabName) {
       activeTabName = tabName;
       ["timer", "feed", "messages", "groups", "insights", "planner", "profile"].forEach(t => {
@@ -2348,7 +2498,6 @@
         btn.classList.toggle("active", btn.dataset.tab === tabName);
       });
 
-      refreshCurrentUserFromStore();
       updateGlobalBadges();
 
       if (tabName === "timer") renderTimerView();
@@ -2366,11 +2515,10 @@
       switchTab("profile");
     }
 
-    function pushNotification(toUsername, type, fromUsername, text, refId) {
+    async function pushNotification(toUsername, type, fromUsername, text, refId) {
       if (!toUsername || toUsername === fromUsername) return;
-      const all = getAllNotifications();
-      all.unshift({
-        id: "ntf_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+      const id = "ntf_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      await setDoc(doc(db, "notifications", id), {
         to: toUsername,
         type,
         from: fromUsername,
@@ -2379,16 +2527,14 @@
         ts: Date.now(),
         read: false
       });
-      saveAllNotifications(all.slice(0, 120));
     }
 
     function getUnreadDmCount() {
       if (!currentUser) return 0;
-      const threads = getAllDmThreads();
       let count = 0;
-      Object.keys(threads).forEach(key => {
+      Object.keys(dmThreadsMap).forEach(key => {
         if (!key.split("__").includes(currentUser.username)) return;
-        (threads[key] || []).forEach(m => {
+        (dmThreadsMap[key] || []).forEach(m => {
           if (m.to === currentUser.username && !m.read) count++;
         });
       });
@@ -2397,8 +2543,7 @@
 
     function updateGlobalBadges() {
       if (!currentUser) return;
-      refreshCurrentUserFromStore();
-      const myNotifs = getAllNotifications().filter(n => n.to === currentUser.username && !n.read);
+      const myNotifs = notificationsList.filter(n => n.to === currentUser.username && !n.read);
       const totalNotifCount = myNotifs.length + (currentUser.incomingRequests || []).length;
       const notifBadge = document.getElementById("notif-badge");
       if (totalNotifCount > 0) {
@@ -2422,7 +2567,6 @@
     }
 
     function openNotificationsDrawer() {
-      refreshCurrentUserFromStore();
       renderNotificationsDrawer();
       document.getElementById("notif-backdrop").classList.remove("hidden");
     }
@@ -2432,25 +2576,23 @@
       updateGlobalBadges();
     }
 
-    function markAllNotifsRead() {
-      const all = getAllNotifications();
-      all.forEach(n => { if (n.to === currentUser.username) n.read = true; });
-      saveAllNotifications(all);
-      renderNotificationsDrawer();
-      updateGlobalBadges();
+    async function markAllNotifsRead() {
+      const unread = notificationsList.filter(n => n.to === currentUser.username && !n.read);
+      for (const n of unread) {
+        await updateDoc(doc(db, "notifications", n.id), { read: true });
+      }
     }
 
     function renderNotificationsDrawer() {
       const container = document.getElementById("notif-list-container");
-      const users = getAllUsers();
       const incoming = currentUser.incomingRequests || [];
-      const myNotifs = getAllNotifications().filter(n => n.to === currentUser.username);
+      const myNotifs = notificationsList.filter(n => n.to === currentUser.username);
       let html = "";
 
       if (incoming.length > 0) {
         html += `<div style="font-size:0.74rem;font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:4px;">Follow Requests (${incoming.length})</div>`;
         incoming.forEach(reqUsername => {
-          const u = users[reqUsername] || { displayName: reqUsername, username: reqUsername };
+          const u = usersByUsername[reqUsername] || { displayName: reqUsername, username: reqUsername };
           html += `
             <div class="person-row" style="margin-bottom:6px;">
               <div style="display:flex;align-items:center;gap:9px;min-width:0;">
@@ -2473,7 +2615,7 @@
         html += `<div style="text-align:center;color:var(--ink-muted);padding:32px 12px;font-size:0.84rem;">No notifications yet.</div>`;
       } else {
         myNotifs.forEach(n => {
-          const u = users[n.from] || { displayName: n.from, username: n.from };
+          const u = usersByUsername[n.from] || { displayName: n.from, username: n.from };
           html += `
             <div class="person-row" style="${n.read ? "" : "border-color:rgba(255,107,74,0.38);background:var(--accent-soft);"}">
               <div style="display:flex;align-items:center;gap:9px;">
@@ -2491,179 +2633,128 @@
     }
 
     /* ==========================================================================
-       6. FOLLOW REQUESTS, BLOCK & PRIVACY ENGINE
-       ========================================================================== */
+       6. FOLLOW REQUESTS, BLOCK & PRIVACY ENGINE (CLOUD FIRESTORE)
+       ======================================================================== */
     function isBlockedEitherWay(u1, u2) {
-      const users = getAllUsers();
-      const a = users[u1];
-      const b = users[u2];
+      const a = usersByUsername[u1];
+      const b = usersByUsername[u2];
       if (!a || !b) return false;
-      ensureUserDefaults(a);
-      ensureUserDefaults(b);
-      return a.blockedUsers.includes(u2) || b.blockedUsers.includes(u1);
+      return (a.blockedUsers || []).includes(u2) || (b.blockedUsers || []).includes(u1);
     }
 
     function getRelationshipStatus(targetUsername) {
       if (targetUsername === currentUser.username) return "SELF";
-      refreshCurrentUserFromStore();
-      const targetUser = getAllUsers()[targetUsername];
+      const targetUser = usersByUsername[targetUsername];
       if (!targetUser) return "NONE";
-      ensureUserDefaults(targetUser);
 
-      if (currentUser.blockedUsers.includes(targetUsername)) return "BLOCKED_BY_ME";
-      if (targetUser.blockedUsers.includes(currentUser.username)) return "BLOCKED_ME";
+      if ((currentUser.blockedUsers || []).includes(targetUsername)) return "BLOCKED_BY_ME";
+      if ((targetUser.blockedUsers || []).includes(currentUser.username)) return "BLOCKED_ME";
 
       const isConnected =
-        currentUser.following.includes(targetUsername) ||
-        currentUser.followers.includes(targetUsername);
+        (currentUser.following || []).includes(targetUsername) ||
+        (currentUser.followers || []).includes(targetUsername);
       if (isConnected) return "ACCEPTED_CAN_DM";
 
-      if (currentUser.outgoingRequests.includes(targetUsername)) return "REQUESTED";
-      if (currentUser.incomingRequests.includes(targetUsername)) return "INCOMING_PENDING";
+      if ((currentUser.outgoingRequests || []).includes(targetUsername)) return "REQUESTED";
+      if ((currentUser.incomingRequests || []).includes(targetUsername)) return "INCOMING_PENDING";
       return "NONE";
     }
 
-    function sendFollowRequest(targetUsername) {
-      refreshCurrentUserFromStore();
+    async function sendFollowRequest(targetUsername) {
       if (isBlockedEitherWay(currentUser.username, targetUsername)) return;
-      const users = getAllUsers();
-      const target = users[targetUsername];
+      const target = usersByUsername[targetUsername];
       if (!target || targetUsername === currentUser.username) return;
-      ensureUserDefaults(target);
 
       if (!target.isPrivate) {
-        if (!currentUser.following.includes(targetUsername)) currentUser.following.push(targetUsername);
-        if (!target.followers.includes(currentUser.username)) target.followers.push(currentUser.username);
-        users[currentUser.username] = currentUser;
-        users[targetUsername] = target;
-        saveAllUsers(users);
-        pushNotification(targetUsername, "FOLLOW_ACCEPTED", currentUser.username, "started following you. You can now message each other!");
+        await updateDoc(doc(db, "users", currentUser.username), {
+          following: arrayUnion(targetUsername)
+        });
+        await updateDoc(doc(db, "users", targetUsername), {
+          followers: arrayUnion(currentUser.username)
+        });
+        await pushNotification(targetUsername, "FOLLOW_ACCEPTED", currentUser.username, "started following you. You can now message each other!");
         showToast(`Following @${targetUsername}. DMs unlocked!`);
       } else {
-        if (!currentUser.outgoingRequests.includes(targetUsername)) currentUser.outgoingRequests.push(targetUsername);
-        if (!target.incomingRequests.includes(currentUser.username)) target.incomingRequests.push(currentUser.username);
-        users[currentUser.username] = currentUser;
-        users[targetUsername] = target;
-        saveAllUsers(users);
-        pushNotification(targetUsername, "FOLLOW_REQ", currentUser.username, "sent you a follow request.");
+        await updateDoc(doc(db, "users", currentUser.username), {
+          outgoingRequests: arrayUnion(targetUsername)
+        });
+        await updateDoc(doc(db, "users", targetUsername), {
+          incomingRequests: arrayUnion(currentUser.username)
+        });
+        await pushNotification(targetUsername, "FOLLOW_REQ", currentUser.username, "sent you a follow request.");
         showToast(`Follow request sent to @${targetUsername}`);
       }
-      rerenderActiveSocialViews();
     }
 
-    function cancelFollowRequest(targetUsername) {
-      refreshCurrentUserFromStore();
-      const users = getAllUsers();
-      const target = users[targetUsername];
-      currentUser.outgoingRequests = currentUser.outgoingRequests.filter(u => u !== targetUsername);
-      if (target) {
-        ensureUserDefaults(target);
-        target.incomingRequests = target.incomingRequests.filter(u => u !== currentUser.username);
-        users[targetUsername] = target;
-      }
-      users[currentUser.username] = currentUser;
-      saveAllUsers(users);
+    async function cancelFollowRequest(targetUsername) {
+      await updateDoc(doc(db, "users", currentUser.username), {
+        outgoingRequests: arrayRemove(targetUsername)
+      });
+      await updateDoc(doc(db, "users", targetUsername), {
+        incomingRequests: arrayRemove(currentUser.username)
+      });
       showToast("Follow request cancelled");
-      rerenderActiveSocialViews();
     }
 
-    function acceptFollowRequest(requesterUsername) {
-      refreshCurrentUserFromStore();
-      const users = getAllUsers();
-      const reqUser = users[requesterUsername];
-      if (!reqUser) return;
-      ensureUserDefaults(reqUser);
-
-      currentUser.incomingRequests = currentUser.incomingRequests.filter(u => u !== requesterUsername);
-      if (!currentUser.followers.includes(requesterUsername)) currentUser.followers.push(requesterUsername);
-
-      reqUser.outgoingRequests = reqUser.outgoingRequests.filter(u => u !== currentUser.username);
-      if (!reqUser.following.includes(currentUser.username)) reqUser.following.push(currentUser.username);
-
-      users[currentUser.username] = currentUser;
-      users[requesterUsername] = reqUser;
-      saveAllUsers(users);
-
-      pushNotification(requesterUsername, "FOLLOW_ACCEPTED", currentUser.username, "accepted your follow request! You can now send messages.");
+    async function acceptFollowRequest(requesterUsername) {
+      await updateDoc(doc(db, "users", currentUser.username), {
+        incomingRequests: arrayRemove(requesterUsername),
+        followers: arrayUnion(requesterUsername)
+      });
+      await updateDoc(doc(db, "users", requesterUsername), {
+        outgoingRequests: arrayRemove(currentUser.username),
+        following: arrayUnion(currentUser.username)
+      });
+      await pushNotification(requesterUsername, "FOLLOW_ACCEPTED", currentUser.username, "accepted your follow request! You can now send messages.");
       showToast(`Accepted @${requesterUsername}. Direct Messages unlocked!`);
-      if (!document.getElementById("notif-backdrop").classList.contains("hidden")) renderNotificationsDrawer();
-      updateGlobalBadges();
-      rerenderActiveSocialViews();
     }
 
-    function declineFollowRequest(requesterUsername) {
-      refreshCurrentUserFromStore();
-      const users = getAllUsers();
-      const reqUser = users[requesterUsername];
-      currentUser.incomingRequests = currentUser.incomingRequests.filter(u => u !== requesterUsername);
-      if (reqUser) {
-        ensureUserDefaults(reqUser);
-        reqUser.outgoingRequests = reqUser.outgoingRequests.filter(u => u !== currentUser.username);
-        users[requesterUsername] = reqUser;
-      }
-      users[currentUser.username] = currentUser;
-      saveAllUsers(users);
-      if (!document.getElementById("notif-backdrop").classList.contains("hidden")) renderNotificationsDrawer();
-      updateGlobalBadges();
-      rerenderActiveSocialViews();
+    async function declineFollowRequest(requesterUsername) {
+      await updateDoc(doc(db, "users", currentUser.username), {
+        incomingRequests: arrayRemove(requesterUsername)
+      });
+      await updateDoc(doc(db, "users", requesterUsername), {
+        outgoingRequests: arrayRemove(currentUser.username)
+      });
     }
 
-    function unfollowUser(targetUsername) {
-      refreshCurrentUserFromStore();
-      const users = getAllUsers();
-      const target = users[targetUsername];
-      currentUser.following = currentUser.following.filter(u => u !== targetUsername);
-      if (target) {
-        ensureUserDefaults(target);
-        target.followers = target.followers.filter(u => u !== currentUser.username);
-        users[targetUsername] = target;
-      }
-      users[currentUser.username] = currentUser;
-      saveAllUsers(users);
+    async function unfollowUser(targetUsername) {
+      await updateDoc(doc(db, "users", currentUser.username), {
+        following: arrayRemove(targetUsername)
+      });
+      await updateDoc(doc(db, "users", targetUsername), {
+        followers: arrayRemove(currentUser.username)
+      });
       showToast(`Unfollowed @${targetUsername}`);
-      rerenderActiveSocialViews();
     }
 
-    function blockUserAccount(targetUsername) {
+    async function blockUserAccount(targetUsername) {
       if (!targetUsername || targetUsername === currentUser.username) return;
-      refreshCurrentUserFromStore();
-      const users = getAllUsers();
-      const target = users[targetUsername];
-      if (!target) return;
-      ensureUserDefaults(target);
-
-      if (!currentUser.blockedUsers.includes(targetUsername)) {
-        currentUser.blockedUsers.push(targetUsername);
-      }
-
-      currentUser.following = currentUser.following.filter(u => u !== targetUsername);
-      currentUser.followers = currentUser.followers.filter(u => u !== targetUsername);
-      currentUser.incomingRequests = currentUser.incomingRequests.filter(u => u !== targetUsername);
-      currentUser.outgoingRequests = currentUser.outgoingRequests.filter(u => u !== targetUsername);
-
-      target.following = target.following.filter(u => u !== currentUser.username);
-      target.followers = target.followers.filter(u => u !== currentUser.username);
-      target.incomingRequests = target.incomingRequests.filter(u => u !== currentUser.username);
-      target.outgoingRequests = target.outgoingRequests.filter(u => u !== currentUser.username);
-
-      users[currentUser.username] = currentUser;
-      users[targetUsername] = target;
-      saveAllUsers(users);
-
+      await updateDoc(doc(db, "users", currentUser.username), {
+        blockedUsers: arrayUnion(targetUsername),
+        following: arrayRemove(targetUsername),
+        followers: arrayRemove(targetUsername),
+        incomingRequests: arrayRemove(targetUsername),
+        outgoingRequests: arrayRemove(targetUsername)
+      });
+      await updateDoc(doc(db, "users", targetUsername), {
+        following: arrayRemove(currentUser.username),
+        followers: arrayRemove(currentUser.username),
+        incomingRequests: arrayRemove(currentUser.username),
+        outgoingRequests: arrayRemove(currentUser.username)
+      });
       if (activeDmPartner === targetUsername) activeDmPartner = null;
       showToast(`Blocked @${targetUsername}.`);
-      rerenderActiveSocialViews();
     }
 
-    function unblockUserAccount(targetUsername) {
-      refreshCurrentUserFromStore();
-      currentUser.blockedUsers = currentUser.blockedUsers.filter(u => u !== targetUsername);
-      persistCurrentUser();
+    async function unblockUserAccount(targetUsername) {
+      await updateDoc(doc(db, "users", currentUser.username), {
+        blockedUsers: arrayRemove(targetUsername)
+      });
       showToast(`Unblocked @${targetUsername}`);
       if (!document.getElementById("modal-blocked-users").classList.contains("hidden")) {
         renderBlockedUsersModal();
       }
-      rerenderActiveSocialViews();
     }
 
     function openBlockedUsersModal() {
@@ -2672,15 +2763,14 @@
     }
 
     function renderBlockedUsersModal() {
-      refreshCurrentUserFromStore();
       const listEl = document.getElementById("blocked-users-list");
-      const users = getAllUsers();
-      if (currentUser.blockedUsers.length === 0) {
+      const blocked = currentUser.blockedUsers || [];
+      if (blocked.length === 0) {
         listEl.innerHTML = `<div style="font-size:0.84rem;color:var(--ink-muted);padding:12px 0;">You haven't blocked any accounts.</div>`;
         return;
       }
-      listEl.innerHTML = currentUser.blockedUsers.map(uname => {
-        const u = users[uname];
+      listEl.innerHTML = blocked.map(uname => {
+        const u = usersByUsername[uname];
         return `
           <div class="person-row" style="margin-bottom:8px;">
             <div style="display:flex;align-items:center;gap:9px;">
@@ -2696,30 +2786,22 @@
       }).join("");
     }
 
-    function rerenderActiveSocialViews() {
-      if (activeTabName === "feed") renderFeedView();
-      if (activeTabName === "profile") renderProfileView(viewedProfileUsername || currentUser.username);
-      if (activeTabName === "messages") renderMessagesView();
-    }
-
     function canViewUserContent(authorUsername) {
       if (authorUsername === currentUser.username) return true;
       if (isBlockedEitherWay(currentUser.username, authorUsername)) return false;
-      const authorObj = getAllUsers()[authorUsername];
+      const authorObj = usersByUsername[authorUsername];
       if (!authorObj) return false;
-      ensureUserDefaults(authorObj);
       if (!authorObj.isPrivate) return true;
-      return currentUser.following.includes(authorUsername);
+      return (currentUser.following || []).includes(authorUsername);
     }
 
-    /* ==========================================================================
+    /* ========================================================================
        7. INSTAGRAM-STYLE 24-HOUR STUDY STORIES
-       ========================================================================== */
+       ======================================================================== */
     function renderStoriesTrayHtml() {
-      const allStories = getAllStories().filter(s => canViewUserContent(s.author));
-      const users = getAllUsers();
+      const visibleStories = storiesList.filter(s => canViewUserContent(s.author));
       const byAuthor = new Map();
-      allStories.forEach(s => {
+      visibleStories.forEach(s => {
         if (!byAuthor.has(s.author)) byAuthor.set(s.author, []);
         byAuthor.get(s.author).push(s);
       });
@@ -2742,7 +2824,7 @@
 
       byAuthor.forEach((storiesArr, authorUsername) => {
         if (authorUsername === currentUser.username) return;
-        const authorObj = users[authorUsername] || { username: authorUsername, displayName: authorUsername };
+        const authorObj = usersByUsername[authorUsername] || { username: authorUsername, displayName: authorUsername };
         const hasUnseen = storiesArr.some(s => !(s.viewers || []).includes(currentUser.username));
         html += `
           <button type="button" class="story-bubble-btn" onclick="openStoryViewer('${escapeHtml(authorUsername)}')">
@@ -2770,14 +2852,19 @@
 
     function renderStoryGradientPicker() {
       document.getElementById("story-bg-picker").innerHTML = STORY_GRADIENTS.map((g, idx) => `
-        <button type="button" class="swatch ${g === selectedStoryGradient ? "selected" : ""}" style="background:${g};" onclick="selectedStoryGradient=STORY_GRADIENTS[${idx}];renderStoryGradientPicker();"></button>
+        <button type="button" class="swatch ${g === selectedStoryGradient ? "selected" : ""}" style="background:${g};" onclick="selectStoryGrad(${idx})"></button>
       `).join("");
+    }
+
+    function selectStoryGrad(idx) {
+      selectedStoryGradient = STORY_GRADIENTS[idx];
+      renderStoryGradientPicker();
     }
 
     function handleStoryImageSelect(ev) {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
-      compressImageToDataUrl(file, 900, (dataUrl) => {
+      compressImageToDataUrl(file, 720, (dataUrl) => {
         draftStoryImageBase64 = dataUrl;
         document.getElementById("story-img-preview").src = dataUrl;
         document.getElementById("story-img-preview-wrap").classList.remove("hidden");
@@ -2790,7 +2877,7 @@
       document.getElementById("story-img-preview-wrap").classList.add("hidden");
     }
 
-    function publishStudyStory() {
+    async function publishStudyStory() {
       const text = document.getElementById("inp-story-text").value.trim();
       const attachFocus = document.getElementById("chk-story-attach-focus").checked;
       if (!text && !draftStoryImageBase64 && !attachFocus) {
@@ -2799,9 +2886,8 @@
       }
 
       const todaySec = getUserTodaySeconds(currentUser) + (activeFocus.running ? activeFocus.elapsedSec : 0);
-      const stories = getAllStories();
-      stories.push({
-        id: "sty_" + Date.now() + "_" + Math.floor(Math.random() * 100),
+      const id = "sty_" + Date.now() + "_" + Math.floor(Math.random() * 100);
+      await setDoc(doc(db, "stories", id), {
         author: currentUser.username,
         text,
         image: draftStoryImageBase64 || "",
@@ -2811,16 +2897,14 @@
         ts: Date.now(),
         viewers: [currentUser.username]
       });
-      saveAllStories(stories);
       closeModal("modal-create-story");
       showToast("Added to your 24h Study Story!");
-      if (activeTabName === "feed") renderFeedView();
     }
 
     function openStoryViewer(startAuthorUsername) {
-      const allStories = getAllStories().filter(s => canViewUserContent(s.author));
+      const visibleStories = storiesList.filter(s => canViewUserContent(s.author));
       const authors = [];
-      allStories.forEach(s => { if (!authors.includes(s.author)) authors.push(s.author); });
+      visibleStories.forEach(s => { if (!authors.includes(s.author)) authors.push(s.author); });
       const startIdx = authors.indexOf(startAuthorUsername);
       if (startIdx === -1) return;
 
@@ -2855,7 +2939,7 @@
 
     function stepStorySlide(delta) {
       const author = storyViewerState.authorsQueue[storyViewerState.authorIndex];
-      const authorStories = getAllStories().filter(s => s.author === author);
+      const authorStories = storiesList.filter(s => s.author === author);
       const nextSlide = storyViewerState.slideIndex + delta;
 
       if (nextSlide >= 0 && nextSlide < authorStories.length) {
@@ -2870,7 +2954,7 @@
       } else if (delta < 0 && storyViewerState.authorIndex > 0) {
         storyViewerState.authorIndex--;
         const prevAuthor = storyViewerState.authorsQueue[storyViewerState.authorIndex];
-        const prevSlides = getAllStories().filter(s => s.author === prevAuthor);
+        const prevSlides = storiesList.filter(s => s.author === prevAuthor);
         storyViewerState.slideIndex = Math.max(0, prevSlides.length - 1);
         storyViewerState.progressPct = 0;
         renderCurrentStorySlide();
@@ -2879,10 +2963,9 @@
       }
     }
 
-    function renderCurrentStorySlide() {
+    async function renderCurrentStorySlide() {
       const author = storyViewerState.authorsQueue[storyViewerState.authorIndex];
-      const allStories = getAllStories();
-      const authorStories = allStories.filter(s => s.author === author);
+      const authorStories = storiesList.filter(s => s.author === author);
       const slide = authorStories[storyViewerState.slideIndex];
       if (!slide) {
         closeStoryViewer();
@@ -2892,10 +2975,12 @@
       if (!Array.isArray(slide.viewers)) slide.viewers = [];
       if (!slide.viewers.includes(currentUser.username)) {
         slide.viewers.push(currentUser.username);
-        saveAllStories(allStories);
+        updateDoc(doc(db, "stories", slide.id), {
+          viewers: arrayUnion(currentUser.username)
+        }).catch(() => {});
       }
 
-      const authorObj = getAllUsers()[author] || { username: author, displayName: author };
+      const authorObj = usersByUsername[author] || { username: author, displayName: author };
       const stage = document.getElementById("story-stage-card");
       stage.style.background = slide.image ? "#0B0C10" : (slide.gradient || STORY_GRADIENTS[0]);
 
@@ -2946,33 +3031,31 @@
       }
     }
 
-    function sendStoryReplyToDm(targetUsername) {
+    async function sendStoryReplyToDm(targetUsername) {
       const inp = document.getElementById("inp-story-reply");
       const txt = inp ? inp.value.trim() : "";
       if (!txt) return;
-      appendDmMessage(currentUser.username, targetUsername, `Replied to your Study Story: "${txt}"`);
+      await appendDmMessage(currentUser.username, targetUsername, `Replied to your Study Story: "${txt}"`);
       inp.value = "";
       showToast(`Sent story reply to @${targetUsername}`);
       stepStorySlide(1);
     }
 
-    function deleteCurrentViewedStory() {
+    async function deleteCurrentViewedStory() {
       const author = storyViewerState.authorsQueue[storyViewerState.authorIndex];
-      const allStories = getAllStories();
-      const authorStories = allStories.filter(s => s.author === author);
+      const authorStories = storiesList.filter(s => s.author === author);
       const slide = authorStories[storyViewerState.slideIndex];
       if (!slide) return;
-      saveAllStories(allStories.filter(s => s.id !== slide.id));
+      await deleteDoc(doc(db, "stories", slide.id));
       showToast("Story deleted");
       closeStoryViewer();
     }
 
-    /* ==========================================================================
-       8. SOCIAL FEED & POSTS (LIKES, COMMENTS & SHARES)
-       ========================================================================== */
+    /* ========================================================================
+       8. SOCIAL FEED & GLOBAL STUDENT SEARCH (CLOUD DIRECTORY)
+       ======================================================================== */
     function renderFeedView() {
-      refreshCurrentUserFromStore();
-      const visiblePosts = getAllPosts().filter(p => canViewUserContent(p.author));
+      const visiblePosts = postsList.filter(p => canViewUserContent(p.author));
       const feedContainer = document.getElementById("feed-posts-container");
       const storiesTrayHtml = renderStoriesTrayHtml();
 
@@ -2986,7 +3069,7 @@
             </div>
             <h3 style="font-size:1rem;font-weight:800;">Your Study Feed is clean</h3>
             <p style="font-size:0.82rem;color:var(--ink-muted);max-width:360px;">
-              Add a 24-hour Study Story above, share your first study post, or follow classmates in the Discover panel.
+              Add a 24-hour Study Story above, share your first study post, or search &amp; follow classmates in the Cloud Directory.
             </p>
             <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;justify-content:center;">
               <button type="button" class="btn btn-subtle" onclick="openCreateStoryModal()">+ 24h Story</button>
@@ -2999,18 +3082,24 @@
       }
 
       const q = (document.getElementById("inp-discover-search").value || "").trim().toLowerCase();
-      const otherUsers = Object.values(getAllUsers()).filter(u => {
-        if (u.username === currentUser.username) return false;
+      const allStudents = Object.values(usersByUsername).filter(u => {
+        if (!u || !u.username || u.username === currentUser.username) return false;
         if (isBlockedEitherWay(currentUser.username, u.username)) return false;
+        return true;
+      });
+
+      document.getElementById("global-student-count").textContent = `${allStudents.length} Online/Registered`;
+
+      const filteredStudents = allStudents.filter(u => {
         if (!q) return true;
-        return u.username.includes(q) || u.displayName.toLowerCase().includes(q);
+        return u.username.toLowerCase().includes(q) || (u.displayName || "").toLowerCase().includes(q);
       });
 
       const discEl = document.getElementById("discover-users-list");
-      if (otherUsers.length === 0) {
-        discEl.innerHTML = `<div style="font-size:0.8rem;color:var(--ink-muted);">No other student accounts on this device yet.</div>`;
+      if (filteredStudents.length === 0) {
+        discEl.innerHTML = `<div style="font-size:0.8rem;color:var(--ink-muted);padding:6px 2px;">${q ? `No student matching "${escapeHtml(q)}" found yet.` : "No other students registered yet. Invite your friends to sign up!"}</div>`;
       } else {
-        discEl.innerHTML = otherUsers.map(u => {
+        discEl.innerHTML = filteredStudents.map(u => {
           const rel = getRelationshipStatus(u.username);
           let btnHtml = `<button type="button" class="btn btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="sendFollowRequest('${escapeHtml(u.username)}')">Follow</button>`;
           if (rel === "REQUESTED") {
@@ -3038,8 +3127,7 @@
     }
 
     function renderSinglePostCard(p) {
-      const users = getAllUsers();
-      const authorObj = users[p.author] || { displayName: p.author, username: p.author };
+      const authorObj = usersByUsername[p.author] || { displayName: p.author, username: p.author };
       const isLiked = (p.likes || []).includes(currentUser.username);
       const isMine = p.author === currentUser.username;
       const isCommentsOpen = expandedCommentsSet.has(p.id);
@@ -3115,7 +3203,7 @@
     function handlePostImageSelect(ev) {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
-      compressImageToDataUrl(file, 900, (dataUrl) => {
+      compressImageToDataUrl(file, 720, (dataUrl) => {
         draftPostImageBase64 = dataUrl;
         document.getElementById("post-img-preview").src = dataUrl;
         document.getElementById("post-img-preview-wrap").classList.remove("hidden");
@@ -3128,7 +3216,7 @@
       document.getElementById("post-img-preview-wrap").classList.add("hidden");
     }
 
-    function publishStudyPost() {
+    async function publishStudyPost() {
       const caption = document.getElementById("inp-post-caption").value.trim();
       const attachFocus = document.getElementById("chk-post-attach-focus").checked;
       if (!caption && !draftPostImageBase64 && !attachFocus) {
@@ -3146,9 +3234,8 @@
         };
       }
 
-      const posts = getAllPosts();
-      posts.unshift({
-        id: "pst_" + Date.now(),
+      const id = "pst_" + Date.now();
+      await setDoc(doc(db, "posts", id), {
         author: currentUser.username,
         caption,
         image: draftPostImageBase64 || "",
@@ -3157,61 +3244,58 @@
         likes: [],
         comments: []
       });
-      saveAllPosts(posts);
       closeModal("modal-create-post");
       showToast("Study post shared!");
-      rerenderActiveSocialViews();
     }
 
-    function deletePost(postId) {
-      saveAllPosts(getAllPosts().filter(p => p.id !== postId));
-      rerenderActiveSocialViews();
+    async function deletePost(postId) {
+      await deleteDoc(doc(db, "posts", postId));
     }
 
-    function toggleLikePost(postId) {
-      const posts = getAllPosts();
-      const post = posts.find(p => p.id === postId);
+    async function toggleLikePost(postId) {
+      const post = postsList.find(p => p.id === postId);
       if (!post) return;
-      const idx = post.likes.indexOf(currentUser.username);
-      if (idx === -1) {
-        post.likes.push(currentUser.username);
-        pushNotification(post.author, "LIKE", currentUser.username, "liked your study post.", postId);
+      const isLiked = (post.likes || []).includes(currentUser.username);
+      if (!isLiked) {
+        await updateDoc(doc(db, "posts", postId), {
+          likes: arrayUnion(currentUser.username)
+        });
+        await pushNotification(post.author, "LIKE", currentUser.username, "liked your study post.", postId);
       } else {
-        post.likes.splice(idx, 1);
+        await updateDoc(doc(db, "posts", postId), {
+          likes: arrayRemove(currentUser.username)
+        });
       }
-      saveAllPosts(posts);
-      rerenderActiveSocialViews();
     }
 
     function toggleCommentsDrawer(postId) {
       if (expandedCommentsSet.has(postId)) expandedCommentsSet.delete(postId);
       else expandedCommentsSet.add(postId);
-      rerenderActiveSocialViews();
+      if (activeTabName === "feed") renderFeedView();
+      if (activeTabName === "profile") renderProfileView(viewedProfileUsername || currentUser.username);
     }
 
-    function addCommentToPost(postId) {
+    async function addCommentToPost(postId) {
       const inp = document.getElementById(`inp-cmt-${postId}`);
       const txt = inp ? inp.value.trim() : "";
       if (!txt) return;
-      const posts = getAllPosts();
-      const post = posts.find(p => p.id === postId);
+      const post = postsList.find(p => p.id === postId);
       if (!post) return;
-      post.comments.push({ author: currentUser.username, text: txt, ts: Date.now() });
-      saveAllPosts(posts);
-      pushNotification(post.author, "COMMENT", currentUser.username, `commented: "${txt.slice(0, 40)}"`, postId);
+      await updateDoc(doc(db, "posts", postId), {
+        comments: arrayUnion({ author: currentUser.username, text: txt, ts: Date.now() })
+      });
+      await pushNotification(post.author, "COMMENT", currentUser.username, `commented: "${txt.slice(0, 40)}"`, postId);
       expandedCommentsSet.add(postId);
-      rerenderActiveSocialViews();
     }
 
     function openSharePostModal(postId) {
       const accepted = getAcceptedConnectionsList();
       const listEl = document.getElementById("share-post-connections-list");
-      const users = getAllUsers();
       if (accepted.length === 0) {
         listEl.innerHTML = `<div style="font-size:0.84rem;color:var(--ink-muted);padding:12px 0;">Accept or get accepted on a follow request first to share posts via DM.</div>`;
       } else {
         listEl.innerHTML = accepted.map(uname => {
-          const u = users[uname] || { displayName: uname, username: uname };
+          const u = usersByUsername[uname] || { displayName: uname, username: uname };
           return `
             <div class="person-row">
               <div style="display:flex;align-items:center;gap:9px;">
@@ -3226,23 +3310,22 @@
       document.getElementById("modal-share-post").classList.remove("hidden");
     }
 
-    function sharePostToUserDm(postId, targetUsername) {
-      const post = getAllPosts().find(p => p.id === postId);
+    async function sharePostToUserDm(postId, targetUsername) {
+      const post = postsList.find(p => p.id === postId);
       if (!post) return;
-      appendDmMessage(currentUser.username, targetUsername, `Shared @${post.author}'s study post: "${(post.caption || "Study Update").slice(0, 60)}"`);
+      await appendDmMessage(currentUser.username, targetUsername, `Shared @${post.author}'s study post: "${(post.caption || "Study Update").slice(0, 60)}"`);
       closeModal("modal-share-post");
       showToast(`Shared post with @${targetUsername}`);
     }
 
-    /* ==========================================================================
-       9. DIRECT MESSAGES (DM) FOLDER
-       ========================================================================== */
+    /* ========================================================================
+       9. DIRECT MESSAGES (DM) FOLDER (CLOUD FIRESTORE)
+       ======================================================================== */
     function getThreadKey(u1, u2) {
       return [u1, u2].sort().join("__");
     }
 
     function getAcceptedConnectionsList() {
-      refreshCurrentUserFromStore();
       const set = new Set([...(currentUser.following || []), ...(currentUser.followers || [])]);
       set.delete(currentUser.username);
       return Array.from(set).filter(uname => !isBlockedEitherWay(currentUser.username, uname));
@@ -3257,27 +3340,26 @@
       switchTab("messages");
     }
 
-    function appendDmMessage(fromUser, toUser, text) {
+    async function appendDmMessage(fromUser, toUser, text) {
       const key = getThreadKey(fromUser, toUser);
-      const threads = getAllDmThreads();
-      if (!Array.isArray(threads[key])) threads[key] = [];
-      threads[key].push({
-        id: "dm_" + Date.now(),
+      const msgObj = {
+        id: "dm_" + Date.now() + "_" + Math.floor(Math.random() * 100),
         from: fromUser,
         to: toUser,
         text,
         ts: Date.now(),
         read: false
-      });
-      saveAllDmThreads(threads);
-      pushNotification(toUser, "DM", fromUser, "sent you a direct message.");
+      };
+      await setDoc(doc(db, "chats", key), {
+        participants: [fromUser, toUser],
+        messages: arrayUnion(msgObj)
+      }, { merge: true });
+      await pushNotification(toUser, "DM", fromUser, "sent you a direct message.");
     }
 
     function renderMessagesView() {
       const connections = getAcceptedConnectionsList();
       const container = document.getElementById("dm-container");
-      const users = getAllUsers();
-      const threads = getAllDmThreads();
 
       if (connections.length === 0) {
         container.innerHTML = `
@@ -3298,25 +3380,27 @@
 
       if (activeDmPartner) {
         const key = getThreadKey(currentUser.username, activeDmPartner);
-        const msgs = threads[key] || [];
+        const msgs = dmThreadsMap[key] || [];
         let changed = false;
-        msgs.forEach(m => {
-          if (m.to === currentUser.username && !m.read) { m.read = true; changed = true; }
+        const updatedMsgs = msgs.map(m => {
+          if (m.to === currentUser.username && !m.read) {
+            changed = true;
+            return { ...m, read: true };
+          }
+          return m;
         });
         if (changed) {
-          threads[key] = msgs;
-          saveAllDmThreads(threads);
-          updateGlobalBadges();
+          setDoc(doc(db, "chats", key), { messages: updatedMsgs }, { merge: true }).catch(() => {});
         }
       }
 
       const sidebarHtml = connections.map(uname => {
-        const uObj = users[uname] || { displayName: uname, username: uname };
+        const uObj = usersByUsername[uname] || { displayName: uname, username: uname };
         const key = getThreadKey(currentUser.username, uname);
-        const msgs = threads[key] || [];
+        const msgs = dmThreadsMap[key] || [];
         const lastMsg = msgs[msgs.length - 1];
         return `
-          <button type="button" class="dm-thread-item ${uname === activeDmPartner ? "active" : ""}" onclick="activeDmPartner='${escapeHtml(uname)}'; renderMessagesView();">
+          <button type="button" class="dm-thread-item ${uname === activeDmPartner ? "active" : ""}" onclick="selectDmPartner('${escapeHtml(uname)}')">
             ${renderAvatarHtml(uObj, 38)}
             <div style="min-width:0;flex:1;">
               <div style="font-size:0.85rem;font-weight:800;">${escapeHtml(uObj.displayName)}</div>
@@ -3328,9 +3412,9 @@
         `;
       }).join("");
 
-      const partnerObj = users[activeDmPartner] || { displayName: activeDmPartner, username: activeDmPartner };
+      const partnerObj = usersByUsername[activeDmPartner] || { displayName: activeDmPartner, username: activeDmPartner };
       const activeKey = getThreadKey(currentUser.username, activeDmPartner);
-      const activeMsgs = threads[activeKey] || [];
+      const activeMsgs = dmThreadsMap[activeKey] || [];
 
       container.innerHTML = `
         <div class="dm-shell">
@@ -3376,36 +3460,37 @@
       if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
     }
 
-    function sendDirectMessage() {
+    function selectDmPartner(uname) {
+      activeDmPartner = uname;
+      renderMessagesView();
+    }
+
+    async function sendDirectMessage() {
       const inp = document.getElementById("inp-dm-text");
       const txt = inp ? inp.value.trim() : "";
       if (!txt || !activeDmPartner) return;
-      appendDmMessage(currentUser.username, activeDmPartner, txt);
       inp.value = "";
-      renderMessagesView();
+      await appendDmMessage(currentUser.username, activeDmPartner, txt);
     }
 
-    function sendStudyStatInDm() {
+    async function sendStudyStatInDm() {
       if (!activeDmPartner) return;
       const todaySec = getUserTodaySeconds(currentUser) + (activeFocus.running ? activeFocus.elapsedSec : 0);
-      appendDmMessage(currentUser.username, activeDmPartner, `Study Lamp Update: Logged ${formatHMS(todaySec)} today!`);
-      renderMessagesView();
+      await appendDmMessage(currentUser.username, activeDmPartner, `Study Lamp Update: Logged ${formatHMS(todaySec)} today!`);
     }
 
-    /* ==========================================================================
+    /* ========================================================================
        10. USER PROFILE VIEW, EDIT PROFILE & CONNECTIONS
-       ========================================================================== */
+       ======================================================================== */
     function renderProfileView(targetUsername) {
-      refreshCurrentUserFromStore();
-      const users = getAllUsers();
-      const profileUser = users[targetUsername] || currentUser;
+      const profileUser = usersByUsername[targetUsername] || currentUser;
       ensureUserDefaults(profileUser);
       viewedProfileUsername = profileUser.username;
 
       const isSelf = profileUser.username === currentUser.username;
       const rel = getRelationshipStatus(profileUser.username);
       const canSeePosts = isSelf || !profileUser.isPrivate || rel === "ACCEPTED_CAN_DM";
-      const userPosts = getAllPosts().filter(p => p.author === profileUser.username);
+      const userPosts = postsList.filter(p => p.author === profileUser.username);
       const allTimeSec = (profileUser.sessions || []).reduce((a, b) => a + b.durationSec, 0);
 
       let headerActionsHtml = "";
@@ -3413,7 +3498,7 @@
         headerActionsHtml = `
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" style="padding:7px 14px;font-size:0.8rem;" onclick="openEditProfileModal()">Edit Profile</button>
-            <button type="button" class="btn btn-subtle" style="padding:7px 12px;font-size:0.8rem;" onclick="openBlockedUsersModal()">Blocked (${currentUser.blockedUsers.length})</button>
+            <button type="button" class="btn btn-subtle" style="padding:7px 12px;font-size:0.8rem;" onclick="openBlockedUsersModal()">Blocked (${(currentUser.blockedUsers || []).length})</button>
             <button type="button" class="btn btn-primary" style="padding:7px 14px;font-size:0.8rem;" onclick="openCreatePostModal()">+ New Post</button>
           </div>
         `;
@@ -3498,8 +3583,8 @@
 
               <div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;">
                 <div><strong>${userPosts.length}</strong> <span style="font-size:0.78rem;color:var(--ink-muted);">Posts</span></div>
-                <button type="button" onclick="openConnectionsModal('${escapeHtml(profileUser.username)}', 'followers')"><strong>${profileUser.followers.length}</strong> <span style="font-size:0.78rem;color:var(--ink-muted);">Followers</span></button>
-                <button type="button" onclick="openConnectionsModal('${escapeHtml(profileUser.username)}', 'following')"><strong>${profileUser.following.length}</strong> <span style="font-size:0.78rem;color:var(--ink-muted);">Following</span></button>
+                <button type="button" onclick="openConnectionsModal('${escapeHtml(profileUser.username)}', 'followers')"><strong>${(profileUser.followers || []).length}</strong> <span style="font-size:0.78rem;color:var(--ink-muted);">Followers</span></button>
+                <button type="button" onclick="openConnectionsModal('${escapeHtml(profileUser.username)}', 'following')"><strong>${(profileUser.following || []).length}</strong> <span style="font-size:0.78rem;color:var(--ink-muted);">Following</span></button>
                 <div><strong class="tabular" style="color:var(--accent);">${formatHM(allTimeSec)}</strong> <span style="font-size:0.78rem;color:var(--ink-muted);">Focus</span></div>
               </div>
             </div>
@@ -3522,7 +3607,7 @@
     function handlePfpUpload(ev) {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
-      compressImageToDataUrl(file, 360, (dataUrl) => {
+      compressImageToDataUrl(file, 320, (dataUrl) => {
         draftEditPfpBase64 = dataUrl;
         document.getElementById("edit-pfp-preview-box").innerHTML = `<div class="avatar-circle" style="width:64px;height:64px;"><img src="${dataUrl}" alt="PFP" /></div>`;
       });
@@ -3544,21 +3629,20 @@
       updateSidebarUserCard();
       closeModal("modal-edit-profile");
       renderProfileView(currentUser.username);
-      showToast("Profile updated!");
+      showToast("Profile updated in cloud!");
     }
 
     function openConnectionsModal(username, type) {
-      const target = getAllUsers()[username];
+      const target = usersByUsername[username];
       if (!target) return;
       const list = type === "followers" ? (target.followers || []) : (target.following || []);
       document.getElementById("modal-conn-title").textContent = type === "followers" ? "Followers" : "Following";
       const listEl = document.getElementById("modal-conn-list");
-      const users = getAllUsers();
       if (list.length === 0) {
         listEl.innerHTML = `<div style="font-size:0.84rem;color:var(--ink-muted);padding:12px 0;">None yet.</div>`;
       } else {
         listEl.innerHTML = list.map(uname => {
-          const u = users[uname] || { displayName: uname, username: uname };
+          const u = usersByUsername[uname] || { displayName: uname, username: uname };
           return `
             <button type="button" class="person-row" style="width:100%;text-align:left;" onclick="closeModal('modal-connections'); openProfileForUser('${escapeHtml(uname)}');">
               <div style="display:flex;align-items:center;gap:9px;">
@@ -3572,9 +3656,9 @@
       document.getElementById("modal-connections").classList.remove("hidden");
     }
 
-    /* ==========================================================================
+    /* ========================================================================
        11. TIMER, SUBJECT STOPWATCHES & FOCUS LOCK OVERLAY
-       ========================================================================== */
+       ======================================================================== */
     function getLocalDateStr(offsetDays = 0) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
@@ -3601,7 +3685,7 @@
 
     function getSubjectSecondsToday(subjectId) {
       const today = getLocalDateStr(0);
-      let total = currentUser.sessions.filter(s => s.dateStr === today && s.subjectId === subjectId).reduce((a, b) => a + b.durationSec, 0);
+      let total = (currentUser.sessions || []).filter(s => s.dateStr === today && s.subjectId === subjectId).reduce((a, b) => a + b.durationSec, 0);
       if (activeFocus.running && activeFocus.subjectId === subjectId) total += activeFocus.elapsedSec;
       return total;
     }
@@ -3633,7 +3717,7 @@
       document.getElementById("hero-goal-bar").style.width = `${pct}%`;
 
       const container = document.getElementById("subjects-container");
-      if (currentUser.subjects.length === 0) {
+      if ((currentUser.subjects || []).length === 0) {
         container.innerHTML = `
           <div class="empty-state">
             <h3 style="font-size:1rem;font-weight:800;">No subjects added yet</h3>
@@ -3673,9 +3757,14 @@
     function openAddSubjectModal() {
       document.getElementById("inp-new-subj-name").value = "";
       document.getElementById("swatch-picker").innerHTML = SWATCH_COLORS.map(c => `
-        <button type="button" class="swatch ${c === selectedSwatch ? "selected" : ""}" style="background:${c};" onclick="selectedSwatch='${c}';openAddSubjectModal();"></button>
+        <button type="button" class="swatch ${c === selectedSwatch ? "selected" : ""}" style="background:${c};" onclick="pickSubjectSwatch('${c}')"></button>
       `).join("");
       document.getElementById("modal-subject").classList.remove("hidden");
+    }
+
+    function pickSubjectSwatch(c) {
+      selectedSwatch = c;
+      openAddSubjectModal();
     }
 
     function saveNewSubject() {
@@ -3710,6 +3799,7 @@
       activeFocus.startMinuteOfDay = now.getHours() * 60 + now.getMinutes();
 
       currentUser.liveSubject = subj.name;
+      currentUser.liveStartedAt = Date.now();
       persistCurrentUser();
 
       document.getElementById("focus-subj-name").textContent = subj.name;
@@ -3764,7 +3854,7 @@
       document.getElementById("btn-focus-pause").textContent = activeFocus.paused ? "Resume" : "Pause";
     }
 
-    function finishFocusSession() {
+    async function finishFocusSession() {
       clearInterval(activeFocus.intervalId);
       const loggedSec = activeFocus.elapsedSec;
       if (loggedSec >= 1) {
@@ -3775,9 +3865,10 @@
           startMinute: activeFocus.startMinuteOfDay,
           durationSec: loggedSec
         });
-        showToast(`Saved ${formatHMS(loggedSec)} focus session!`);
+        showToast(`Saved ${formatHMS(loggedSec)} to cloud!`);
       }
       currentUser.liveSubject = null;
+      currentUser.liveStartedAt = null;
       persistCurrentUser();
       activeFocus.running = false;
       activeFocus.paused = false;
@@ -3786,12 +3877,11 @@
       renderTimerView();
     }
 
-    /* ==========================================================================
-       12. STUDY ROOMS, INVITE LINKS & LIVE GROUP CHAT
-       ========================================================================== */
+    /* ========================================================================
+       12. STUDY ROOMS, INVITE LINKS & REAL-TIME GROUP CHAT
+       ======================================================================== */
     function renderGroupsView() {
-      const allGroups = getAllGroups();
-      const myGroups = allGroups.filter(g => g.members.includes(currentUser.username));
+      const myGroups = groupsList.filter(g => (g.members || []).includes(currentUser.username));
       const container = document.getElementById("groups-container");
 
       if (myGroups.length === 0) {
@@ -3799,7 +3889,7 @@
           <div class="empty-state">
             <h3 style="font-size:1rem;font-weight:800;">No study rooms yet</h3>
             <p style="font-size:0.82rem;color:var(--ink-muted);max-width:380px;">
-              Create a Study Lamp Room and share the clickable invite link with your study partners, or paste a friend's invite link to join.
+              Create a Study Lamp Room and share the clickable invite link with your study partners across any device, or paste a friend's invite link to join.
             </p>
             <div style="display:flex;gap:8px;margin-top:6px;">
               <button type="button" class="btn btn-subtle" onclick="openJoinGroupModal()">Join via Link / Code</button>
@@ -3817,11 +3907,10 @@
 
       const activeGrp = myGroups.find(g => g.id === currentUser.activeGroupId) || myGroups[0];
       const inviteUrl = buildRoomInviteUrl(activeGrp.inviteCode);
-      const users = getAllUsers();
 
       const tabsHtml = `
         <div class="group-tabs">
-          ${myGroups.map(g => `<button type="button" class="group-tab ${g.id === activeGrp.id ? "active" : ""}" onclick="currentUser.activeGroupId='${g.id}';persistCurrentUser();renderGroupsView();">${escapeHtml(g.name)}</button>`).join("")}
+          ${myGroups.map(g => `<button type="button" class="group-tab ${g.id === activeGrp.id ? "active" : ""}" onclick="selectStudyRoom('${g.id}')">${escapeHtml(g.name)}</button>`).join("")}
         </div>
       `;
 
@@ -3829,7 +3918,7 @@
         <div class="group-banner">
           <div>
             <div style="font-size:1.08rem;font-weight:800;">${escapeHtml(activeGrp.name)}</div>
-            <div style="font-size:0.8rem;opacity:0.92;">${escapeHtml(activeGrp.desc || "Study Lamp Focus Room")} • ${activeGrp.members.length} Member(s)</div>
+            <div style="font-size:0.8rem;opacity:0.92;">${escapeHtml(activeGrp.desc || "Study Lamp Focus Room")} • ${(activeGrp.members || []).length} Member(s)</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <span style="background:rgba(255,255,255,0.22);padding:6px 12px;border-radius:999px;font-family:var(--font-mono);font-size:0.8rem;font-weight:800;">Code: ${escapeHtml(activeGrp.inviteCode)}</span>
@@ -3840,8 +3929,8 @@
 
       const subNavHtml = `
         <div style="display:flex;gap:8px;margin-bottom:14px;">
-          <button type="button" class="btn ${activeGroupSubTab === "CHAT" ? "btn-primary" : "btn-subtle"}" style="padding:7px 15px;font-size:0.8rem;" onclick="activeGroupSubTab='CHAT';renderGroupsView();">Group Chat (${(activeGrp.messages || []).length})</button>
-          <button type="button" class="btn ${activeGroupSubTab === "DESKS" ? "btn-primary" : "btn-subtle"}" style="padding:7px 15px;font-size:0.8rem;" onclick="activeGroupSubTab='DESKS';renderGroupsView();">Member Desks (${activeGrp.members.length})</button>
+          <button type="button" class="btn ${activeGroupSubTab === "CHAT" ? "btn-primary" : "btn-subtle"}" style="padding:7px 15px;font-size:0.8rem;" onclick="setGroupSubTab('CHAT')">Group Chat (${(activeGrp.messages || []).length})</button>
+          <button type="button" class="btn ${activeGroupSubTab === "DESKS" ? "btn-primary" : "btn-subtle"}" style="padding:7px 15px;font-size:0.8rem;" onclick="setGroupSubTab('DESKS')">Member Desks (${(activeGrp.members || []).length})</button>
         </div>
       `;
 
@@ -3885,20 +3974,22 @@
       } else {
         bodyHtml = `
           <div class="members-grid">
-            ${activeGrp.members.map(uname => {
-              const uObj = users[uname] || { displayName: uname, username: uname, sessions: [] };
+            ${(activeGrp.members || []).map(uname => {
+              const uObj = usersByUsername[uname] || { displayName: uname, username: uname, sessions: [] };
               const todaySec = getUserTodaySeconds(uObj);
+              const isStudying = Boolean(uObj.liveSubject);
               return `
                 <div class="member-card">
                   <button type="button" onclick="openProfileForUser('${escapeHtml(uname)}')" style="display:flex;flex-direction:column;align-items:center;">
-                    ${renderAvatarHtml(uObj, 48)}
+                    <div class="${isStudying ? "lamp-ring-live" : ""}" style="border-radius:50%;">${renderAvatarHtml(uObj, 48)}</div>
                     <div style="font-weight:800;font-size:0.9rem;margin-top:8px;">${escapeHtml(uObj.displayName)}</div>
                     <div style="font-size:0.72rem;color:var(--ink-muted);">@${escapeHtml(uname)}</div>
                   </button>
-                  <div style="margin:6px 0;font-size:0.74rem;font-weight:700;color:${uObj.liveSubject ? "var(--green)" : "var(--ink-muted)"};">
-                    ${uObj.liveSubject ? `Lamp On: ${escapeHtml(uObj.liveSubject)}` : "Desk Resting"}
+                  <div style="margin:6px 0;font-size:0.74rem;font-weight:700;color:${isStudying ? "var(--green)" : "var(--ink-muted)"};">
+                    ${isStudying ? `Lamp On: ${escapeHtml(uObj.liveSubject)}` : "Desk Resting"}
                   </div>
                   <div class="tabular" style="font-size:1.05rem;font-weight:800;color:var(--accent);">${formatHMS(todaySec)}</div>
+                  ${uname !== currentUser.username ? `<button type="button" class="btn btn-subtle" style="margin-top:8px;padding:4px 11px;font-size:0.72rem;" onclick="cheerRoomMember('${escapeHtml(uname)}')">Cheer &#128293;</button>` : ""}
                 </div>
               `;
             }).join("")}
@@ -3911,32 +4002,45 @@
       if (sc) sc.scrollTop = sc.scrollHeight;
     }
 
+    function selectStudyRoom(id) {
+      currentUser.activeGroupId = id;
+      persistCurrentUser();
+      renderGroupsView();
+    }
+
+    function setGroupSubTab(sub) {
+      activeGroupSubTab = sub;
+      renderGroupsView();
+    }
+
+    async function cheerRoomMember(targetUsername) {
+      await pushNotification(targetUsername, "CHEER", currentUser.username, "cheered your study desk! 🔥");
+      showToast(`Sent a 🔥 cheer to @${targetUsername}!`);
+    }
+
     function openCreateGroupModal() {
       document.getElementById("inp-new-grp-name").value = "";
       document.getElementById("inp-new-grp-desc").value = "";
       document.getElementById("modal-create-group").classList.remove("hidden");
     }
 
-    function createStudyGroup() {
+    async function createStudyGroup() {
       const name = document.getElementById("inp-new-grp-name").value.trim();
       if (!name) return;
       const desc = document.getElementById("inp-new-grp-desc").value.trim();
       const code = "LAMP-" + Math.floor(1000 + Math.random() * 9000);
-      const newGrp = {
-        id: "grp_" + Date.now(),
+      const roomId = `room_${code}`;
+      await setDoc(doc(db, "rooms", roomId), {
         name,
         desc,
         inviteCode: code,
         members: [currentUser.username],
-        messages: []
-      };
-      const groups = getAllGroups();
-      groups.unshift(newGrp);
-      saveAllGroups(groups);
-      currentUser.activeGroupId = newGrp.id;
+        messages: [],
+        createdAt: Date.now()
+      });
+      currentUser.activeGroupId = roomId;
       persistCurrentUser();
       closeModal("modal-create-group");
-      renderGroupsView();
       showToast(`Room created! Code: ${code}`);
     }
 
@@ -3945,81 +4049,72 @@
       document.getElementById("modal-join-group").classList.remove("hidden");
     }
 
-    function joinStudyGroupByInput() {
+    async function joinStudyGroupByInput() {
       const raw = document.getElementById("inp-join-code").value.trim();
       const code = extractInviteCodeFromString(raw);
       if (!code) {
         showToast("Please enter a valid invite link or LAMP-XXXX code.");
         return;
       }
-      const groups = getAllGroups();
-      let target = groups.find(g => g.inviteCode === code);
-      if (!target) {
-        target = {
-          id: "grp_" + Date.now(),
-          name: `Study Room ${code}`,
-          desc: "Joined via Study Lamp Invite Link",
-          inviteCode: code,
-          members: [currentUser.username],
-          messages: []
-        };
-        groups.unshift(target);
-      } else if (!target.members.includes(currentUser.username)) {
-        target.members.push(currentUser.username);
+      const roomId = `room_${code}`;
+      const roomRef = doc(db, "rooms", roomId);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) {
+        showToast(`No Study Room found with code ${code}.`);
+        return;
       }
-      saveAllGroups(groups);
-      currentUser.activeGroupId = target.id;
+      await updateDoc(roomRef, {
+        members: arrayUnion(currentUser.username)
+      });
+      currentUser.activeGroupId = roomId;
       persistCurrentUser();
       closeModal("modal-join-group");
-      renderGroupsView();
-      showToast(`Joined "${target.name}"!`);
+      showToast(`Joined "${snap.data().name}"!`);
     }
 
-    function sendGroupChatMessage(customText) {
+    async function sendGroupChatMessage(customText) {
       const inp = document.getElementById("inp-group-chat");
       const text = customText || (inp ? inp.value.trim() : "");
-      if (!text) return;
-      const groups = getAllGroups();
-      const grp = groups.find(g => g.id === currentUser.activeGroupId);
-      if (!grp) return;
-      if (!Array.isArray(grp.messages)) grp.messages = [];
-      grp.messages.push({
-        id: "gmsg_" + Date.now(),
+      if (!text || !currentUser.activeGroupId) return;
+      if (inp && !customText) inp.value = "";
+      const msgObj = {
+        id: "gmsg_" + Date.now() + "_" + Math.floor(Math.random() * 100),
         sender: currentUser.username,
         displayName: currentUser.displayName,
         liveSubject: currentUser.liveSubject || null,
         text,
         ts: Date.now(),
         reactions: {}
+      };
+      await updateDoc(doc(db, "rooms", currentUser.activeGroupId), {
+        messages: arrayUnion(msgObj)
       });
-      saveAllGroups(groups);
-      if (inp && !customText) inp.value = "";
-      renderGroupsView();
     }
 
-    function shareMyTimeInGroupChat() {
+    async function shareMyTimeInGroupChat() {
       const todaySec = getUserTodaySeconds(currentUser) + (activeFocus.running ? activeFocus.elapsedSec : 0);
-      sendGroupChatMessage(`Logged ${formatHMS(todaySec)} under my Study Lamp today!`);
+      await sendGroupChatMessage(`Logged ${formatHMS(todaySec)} under my Study Lamp today!`);
     }
 
-    function toggleGroupMsgReaction(msgId, emoji) {
-      const groups = getAllGroups();
-      const grp = groups.find(g => g.id === currentUser.activeGroupId);
+    async function toggleGroupMsgReaction(msgId, emoji) {
+      const grp = groupsList.find(g => g.id === currentUser.activeGroupId);
       if (!grp) return;
-      const msg = (grp.messages || []).find(m => m.id === msgId);
-      if (!msg) return;
-      if (!msg.reactions) msg.reactions = {};
-      if (!Array.isArray(msg.reactions[emoji])) msg.reactions[emoji] = [];
-      const idx = msg.reactions[emoji].indexOf(currentUser.username);
-      if (idx === -1) msg.reactions[emoji].push(currentUser.username);
-      else msg.reactions[emoji].splice(idx, 1);
-      saveAllGroups(groups);
-      renderGroupsView();
+      const updatedMsgs = (grp.messages || []).map(m => {
+        if (m.id !== msgId) return m;
+        const reactions = { ...(m.reactions || {}) };
+        const arr = Array.isArray(reactions[emoji]) ? [...reactions[emoji]] : [];
+        const idx = arr.indexOf(currentUser.username);
+        if (idx === -1) arr.push(currentUser.username);
+        else arr.splice(idx, 1);
+        reactions[emoji] = arr;
+        return { ...m, reactions };
+      });
+      await updateDoc(doc(db, "rooms", grp.id), { messages: updatedMsgs });
     }
 
-    /* ==========================================================================
+    /* ========================================================================
        13. INSIGHTS & PLANNER
-       ========================================================================== */
+       ======================================================================== */
     function setInsightsRange(days, btn) {
       insightsDaysRange = days;
       document.querySelectorAll(".ins-range-btn").forEach(b => b.classList.remove("active"));
@@ -4029,13 +4124,13 @@
 
     function renderInsightsView() {
       const todayStr = getLocalDateStr(0);
-      const todaySessions = currentUser.sessions.filter(s => s.dateStr === todayStr);
+      const todaySessions = (currentUser.sessions || []).filter(s => s.dateStr === todayStr);
       const todaySec = todaySessions.reduce((a, b) => a + b.durationSec, 0);
-      const allTimeSec = currentUser.sessions.reduce((a, b) => a + b.durationSec, 0);
+      const allTimeSec = (currentUser.sessions || []).reduce((a, b) => a + b.durationSec, 0);
 
       let streak = 0;
       for (let i = 0; i < 60; i++) {
-        const sec = currentUser.sessions.filter(s => s.dateStr === getLocalDateStr(-i)).reduce((a, b) => a + b.durationSec, 0);
+        const sec = (currentUser.sessions || []).filter(s => s.dateStr === getLocalDateStr(-i)).reduce((a, b) => a + b.durationSec, 0);
         if (sec > 0) streak++;
         else if (i > 0) break;
       }
@@ -4046,7 +4141,7 @@
       document.getElementById("ins-session-count").textContent = `${todaySessions.length} session(s)`;
 
       document.getElementById("timeline-24h-bar").innerHTML = todaySessions.map(sess => {
-        const subj = currentUser.subjects.find(s => s.id === sess.subjectId) || { color: "#FF6B4A", name: "Study" };
+        const subj = (currentUser.subjects || []).find(s => s.id === sess.subjectId) || { color: "#FF6B4A", name: "Study" };
         const leftPct = Math.min(99, (sess.startMinute / 1440) * 100);
         const widthPct = Math.max(0.8, ((sess.durationSec / 60) / 1440) * 100);
         return `<div class="timeline-block" style="left:${leftPct}%;width:${widthPct}%;background:${subj.color};" title="${escapeHtml(subj.name)} • ${formatHMS(sess.durationSec)}"></div>`;
@@ -4054,11 +4149,11 @@
 
       const validDates = new Set();
       for (let i = 0; i < insightsDaysRange; i++) validDates.add(getLocalDateStr(-i));
-      const rangeSessions = currentUser.sessions.filter(s => validDates.has(s.dateStr));
+      const rangeSessions = (currentUser.sessions || []).filter(s => validDates.has(s.dateStr));
       const rangeTotalSec = rangeSessions.reduce((a, b) => a + b.durationSec, 0);
 
       const bdEl = document.getElementById("breakdown-list");
-      if (rangeTotalSec === 0 || currentUser.subjects.length === 0) {
+      if (rangeTotalSec === 0 || (currentUser.subjects || []).length === 0) {
         bdEl.innerHTML = `<div style="font-size:0.83rem;color:var(--ink-muted);">No focus sessions recorded for this period yet.</div>`;
       } else {
         bdEl.innerHTML = currentUser.subjects.map(subj => {
@@ -4080,7 +4175,7 @@
       for (let i = 27; i >= 0; i--) {
         const dStr = getLocalDateStr(-i);
         const dayNum = parseInt(dStr.split("-")[2], 10);
-        const hrs = currentUser.sessions.filter(s => s.dateStr === dStr).reduce((a, b) => a + b.durationSec, 0) / 3600;
+        const hrs = (currentUser.sessions || []).filter(s => s.dateStr === dStr).reduce((a, b) => a + b.durationSec, 0) / 3600;
         let lvl = hrs >= 7 ? "lvl-4" : hrs >= 4.5 ? "lvl-3" : hrs >= 2 ? "lvl-2" : hrs > 0 ? "lvl-1" : "";
         calHtml += `<div class="cal-cell ${lvl} ${i === 0 ? "today" : ""}" title="${dStr}: ${hrs.toFixed(1)}h">${dayNum}</div>`;
       }
@@ -4094,21 +4189,22 @@
       document.getElementById("lbl-daily-goal").textContent = `${Number(currentUser.dailyGoalHours || 8).toFixed(1)} hrs`;
 
       const selSubj = document.getElementById("sel-task-subj");
-      selSubj.innerHTML = currentUser.subjects.length === 0
+      selSubj.innerHTML = (currentUser.subjects || []).length === 0
         ? `<option value="">General Study</option>`
         : currentUser.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
 
-      const doneCount = currentUser.tasks.filter(t => t.done).length;
-      document.getElementById("planner-done-stat").textContent = `${doneCount}/${currentUser.tasks.length} Done`;
+      const tasks = currentUser.tasks || [];
+      const doneCount = tasks.filter(t => t.done).length;
+      document.getElementById("planner-done-stat").textContent = `${doneCount}/${tasks.length} Done`;
 
       const container = document.getElementById("tasks-container");
-      if (currentUser.tasks.length === 0) {
+      if (tasks.length === 0) {
         container.innerHTML = `<div style="text-align:center;color:var(--ink-muted);padding:22px 12px;font-size:0.83rem;">No tasks planned yet.</div>`;
         return;
       }
 
-      container.innerHTML = currentUser.tasks.map(t => {
-        const subj = currentUser.subjects.find(s => s.id === t.subjectId);
+      container.innerHTML = tasks.map(t => {
+        const subj = (currentUser.subjects || []).find(s => s.id === t.subjectId);
         return `
           <div class="person-row" style="margin-bottom:8px;${t.done ? "opacity:0.55;" : ""}">
             <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
@@ -4163,9 +4259,9 @@
       renderPlannerView();
     }
 
-    /* ==========================================================================
+    /* ========================================================================
        14. ALLOWED STUDY TOOLS & MODAL HELPERS
-       ========================================================================== */
+       ======================================================================== */
     function openToolModal(tool) {
       const title = document.getElementById("tool-modal-title");
       const body = document.getElementById("tool-modal-body");
@@ -4180,9 +4276,14 @@
         `;
       } else {
         title.textContent = "Personal Focus Scratchpad";
-        body.innerHTML = `<textarea class="input-field" rows="6" placeholder="Write quick notes..." oninput="currentUser.scratchpad=this.value;persistCurrentUser();">${escapeHtml(currentUser.scratchpad || "")}</textarea>`;
+        body.innerHTML = `<textarea class="input-field" rows="6" placeholder="Write quick notes..." oninput="updateScratchpad(this.value)">${escapeHtml(currentUser.scratchpad || "")}</textarea>`;
       }
       document.getElementById("modal-tool").classList.remove("hidden");
+    }
+
+    function updateScratchpad(val) {
+      currentUser.scratchpad = val;
+      persistCurrentUser();
     }
 
     function evalMiniCalc() {
@@ -4202,25 +4303,106 @@
       if (el) el.classList.add("hidden");
     }
 
-    /* ==========================================================================
-       15. BOOTSTRAP ON LOAD
-       ========================================================================== */
-    window.addEventListener("DOMContentLoaded", () => {
-      applySavedTheme();
-      checkUrlForInviteCode();
+    /* ========================================================================
+       15. EXPOSE HANDLERS TO WINDOW & FIREBASE AUTH BOOTSTRAP
+       ======================================================================== */
+    Object.assign(window, {
+      toggleTheme,
+      switchAuthTab,
+      handleSignIn,
+      handleSignUp,
+      signOutUser,
+      switchTab,
+      openProfileForUser,
+      openNotificationsDrawer,
+      closeNotificationsDrawer,
+      markAllNotifsRead,
+      acceptFollowRequest,
+      declineFollowRequest,
+      sendFollowRequest,
+      cancelFollowRequest,
+      unfollowUser,
+      blockUserAccount,
+      unblockUserAccount,
+      openBlockedUsersModal,
+      openAddSubjectModal,
+      pickSubjectSwatch,
+      saveNewSubject,
+      deleteSubject,
+      startFocusSession,
+      setFocusMode,
+      toggleFocusPause,
+      finishFocusSession,
+      openToolModal,
+      updateScratchpad,
+      evalMiniCalc,
+      closeModal,
+      openCreateGroupModal,
+      createStudyGroup,
+      openJoinGroupModal,
+      joinStudyGroupByInput,
+      selectStudyRoom,
+      setGroupSubTab,
+      cheerRoomMember,
+      sendGroupChatMessage,
+      shareMyTimeInGroupChat,
+      toggleGroupMsgReaction,
+      openCreateStoryModal,
+      selectStoryGrad,
+      handleStoryImageSelect,
+      clearStoryImagePreview,
+      publishStudyStory,
+      openStoryViewer,
+      closeStoryViewer,
+      pauseStoryPlayback,
+      stepStorySlide,
+      sendStoryReplyToDm,
+      deleteCurrentViewedStory,
+      renderFeedView,
+      openCreatePostModal,
+      handlePostImageSelect,
+      clearPostImagePreview,
+      publishStudyPost,
+      deletePost,
+      toggleLikePost,
+      toggleCommentsDrawer,
+      addCommentToPost,
+      openSharePostModal,
+      sharePostToUserDm,
+      openDirectChatWith,
+      selectDmPartner,
+      sendDirectMessage,
+      sendStudyStatInDm,
+      openEditProfileModal,
+      handlePfpUpload,
+      removeDraftPfp,
+      saveProfileEdits,
+      openConnectionsModal,
+      setInsightsRange,
+      updateGoalSettings,
+      addTask,
+      toggleTask,
+      deleteTask
+    });
 
-      let rememberedUsername = null;
-      try {
-        rememberedUsername = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
-      } catch (e) {}
+    applySavedTheme();
+    checkUrlForInviteCode();
 
-      const users = getAllUsers();
-      if (rememberedUsername && users[rememberedUsername]) {
-        completeLogin(users[rememberedUsername], Boolean(localStorage.getItem(SESSION_KEY)));
+    onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser && fbUser.email) {
+        const username = fbUser.email.split("@")[0].toLowerCase();
+        if (currentUser && currentUser.username === username) return;
+        try {
+          const snap = await getDoc(doc(db, "users", username));
+          if (snap.exists()) {
+            await enterAppAsUser(snap.data());
+          }
+        } catch (err) {
+          console.error("Session restore error:", err);
+        }
       } else {
         document.getElementById("view-auth").classList.remove("hidden");
         document.getElementById("view-app").classList.add("hidden");
-        renderSavedAccountsOnAuth();
       }
     });
   </script>
