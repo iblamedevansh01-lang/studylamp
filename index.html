@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Study Lamp — Clean Focus Timer &amp; Group Study Room</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS — WARM PAPER LIGHT & MIDNIGHT AMOLED DARK
+       ========================================================================== */
+    :root {
+      --bg-app: #F9F8F6;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F2EFE9;
+      --bg-chat-other: #F4F2ED;
+      --border-hairline: rgba(24, 24, 27, 0.08);
+      --border-strong: rgba(24, 24, 27, 0.16);
+      --ink-primary: #18181B;
+      --ink-secondary: #52525B;
+      --ink-muted: #8E8E98;
+      --accent: #FF6B4A;
+      --accent-hover: #F25734;
+      --accent-soft: rgba(255, 107, 74, 0.12);
+      --lamp-glow: rgba(255, 149, 77, 0.34);
+      --green: #16A34A;
+      --green-soft: rgba(22, 163, 74, 0.12);
+      --danger: #DC2626;
+      --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.04);
+      --shadow-sm: 0 4px 14px rgba(24, 24, 27, 0.05);
+      --shadow-lg: 0 18px 42px rgba(24, 24, 27, 0.12);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --nav-height: 68px;
+      --sidebar-width: 252px;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0D0E12;
+      --bg-surface: #16181F;
+      --bg-subtle: #1E212B;
+      --bg-chat-other: #222530;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --ink-primary: #F4F3F6;
+      --ink-secondary: #A4A2AD;
+      --ink-muted: #6E6C78;
+      --accent: #FF7A59;
+      --accent-hover: #FF633D;
+      --accent-soft: rgba(255, 122, 89, 0.16);
+      --lamp-glow: rgba(255, 149, 77, 0.36);
+      --green: #22C55E;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --danger: #EF4444;
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 24px 48px rgba(0, 0, 0, 0.6);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       2. SIGN IN & SIGN UP AUTH SCREEN
+       ========================================================================== */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      position: relative;
+    }
+
+    .auth-top-corner {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 20;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 424px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 32px 26px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .auth-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .lamp-logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, var(--accent) 0%, #FF964F 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px var(--lamp-glow);
+      margin-bottom: 12px;
+    }
+
+    .lamp-logo-sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, var(--accent) 0%, #FF964F 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px var(--lamp-glow);
+      flex-shrink: 0;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 20px;
+    }
+
+    .auth-tab {
+      padding: 8px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      transition: all 0.16s ease;
+    }
+    .auth-tab.active {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 5px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .input-field:focus {
+      border-color: var(--accent);
+      background: var(--bg-surface);
+    }
+
+    .remember-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 0 18px;
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+    }
+
+    .remember-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .remember-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .auth-error {
+      background: rgba(220, 38, 38, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(220, 38, 38, 0.25);
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .saved-accounts-box {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .saved-acct-chip {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      margin-top: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: opacity 0.15s;
+    }
+    .saved-acct-chip:hover {
+      opacity: 0.86;
+    }
+
+    /* ==========================================================================
+       3. APP SHELL (DESKTOP SIDEBAR + MOBILE HEADER & BOTTOM NAV)
+       ========================================================================== */
+    .app-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-hairline);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 30;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 2px 6px 20px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+    .nav-item:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .sidebar-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .user-profile-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      margin-bottom: 4px;
+    }
+
+    .user-avatar-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .main-stage {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      padding: 24px 28px 68px;
+      max-width: 100%;
+    }
+
+    .stage-inner {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .mobile-brand-header {
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-hairline);
+      z-index: 40;
+      padding: 6px 8px env(safe-area-inset-bottom, 6px);
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .bottom-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      min-width: 64px;
+    }
+    .bottom-nav-btn.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       4. SHARED COMPONENTS
+       ========================================================================== */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-secondary);
+      box-shadow: var(--shadow-xs);
+      transition: transform 0.12s, background-color 0.15s;
+    }
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 0.85rem;
+      font-weight: 700;
+      transition: transform 0.12s, background-color 0.15s, opacity 0.15s;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(255, 107, 74, 0.25);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-subtle {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+    .btn-subtle:hover {
+      opacity: 0.86;
+    }
+
+    .empty-state {
+      background: var(--bg-surface);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 38px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    /* ==========================================================================
+       5. TIMER & SUBJECT STOPWATCH VIEW
+       ========================================================================== */
+    .hero-timer-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .hero-clock {
+      font-size: clamp(2.8rem, 7vw, 4.1rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin: 6px 0 14px;
+    }
+
+    .goal-progress-wrap {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .goal-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: var(--radius-pill);
+      transition: width 0.3s ease;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .subjects-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .subject-row {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .subj-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .play-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      transition: transform 0.14s ease;
+    }
+    .play-circle:hover {
+      transform: scale(1.06);
+    }
+
+    .subj-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .subj-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .subj-sub {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+    }
+
+    /* ==========================================================================
+       6. DISTRACTION-FREE FULL-SCREEN FOCUS OVERLAY
+       ========================================================================== */
+    .focus-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0B0C10;
+      color: #F4F3F6;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .focus-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .awake-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #A4A2AD;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FF964F;
+      box-shadow: 0 0 12px #FF964F;
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      gap: 4px;
+    }
+    .mode-btn {
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #A4A2AD;
+    }
+    .mode-btn.active {
+      background: #FF7A59;
+      color: #FFFFFF;
+    }
+
+    .focus-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin: auto 0;
+      padding: 24px 0;
+    }
+
+    .focus-subj-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 22px;
+    }
+
+    .focus-ring-wrap {
+      position: relative;
+      width: 270px;
+      height: 270px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .focus-ring-svg {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+    }
+
+    .focus-main-clock {
+      font-size: 3.1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .focus-sub-clock {
+      font-size: 0.82rem;
+      color: #A4A2AD;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    .focus-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .focus-bottom {
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tool-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #E2E1E6;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       7. STUDY GROUPS + REAL-TIME GROUP CHAT FEATURE
+       ========================================================================== */
+    .group-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 14px;
+    }
+
+    .group-tab {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .group-tab.active {
+      background: var(--ink-primary);
+      color: var(--bg-surface);
+      border-color: var(--ink-primary);
+    }
+
+    .group-banner {
+      background: linear-gradient(135deg, var(--accent) 0%, #FF964F 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 24px var(--lamp-glow);
+    }
+
+    .invite-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      cursor: pointer;
+    }
+
+    .subview-pills {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 16px;
+      gap: 4px;
+    }
+    .subview-pill {
+      padding: 7px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .subview-pill.active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .members-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .member-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .member-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      position: relative;
+      border: 2.5px solid var(--border-strong);
+    }
+    .member-avatar.studying {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .lamp-dot {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid var(--bg-surface);
+      background: #9CA3AF;
+    }
+    .lamp-dot.on {
+      background: var(--green);
+    }
+
+    .reaction-btn {
+      background: var(--bg-subtle);
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .reaction-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Group Chat Box */
+    .chat-shell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      height: 460px;
+      max-height: 68vh;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 78%;
+    }
+    .msg-row.mine {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .msg-row.other {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .studying-tag {
+      background: var(--green-soft);
+      color: var(--green);
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      font-size: 0.66rem;
+      font-weight: 800;
+    }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .msg-row.mine .msg-bubble {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.other .msg-bubble {
+      background: var(--bg-chat-other);
+      color: var(--ink-primary);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-reactions {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .msg-react-pill {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+      font-weight: 700;
+    }
+    .msg-react-pill:hover {
+      border-color: var(--accent);
+    }
+
+    .chat-composer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       8. INSIGHTS (24H TIMELINE & HEATMAP) & PLANNER
+       ========================================================================== */
+    .kpi-trio {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-tile {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-xs);
+    }
+    .kpi-tile-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-tile-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .timeline-bar {
+      position: relative;
+      height: 34px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      margin-top: 12px;
+    }
+    .timeline-block {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      min-width: 3px;
+      border-radius: 2px;
+    }
+    .timeline-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .cal-dow {
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .cal-cell {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+    }
+    .cal-cell.lvl-1 { background: rgba(255, 107, 74, 0.24); color: var(--ink-primary); }
+    .cal-cell.lvl-2 { background: rgba(255, 107, 74, 0.50); color: #FFFFFF; }
+    .cal-cell.lvl-3 { background: rgba(255, 107, 74, 0.78); color: #FFFFFF; }
+    .cal-cell.lvl-4 { background: #FF6B4A; color: #FFFFFF; }
+    .cal-cell.today { border-color: var(--ink-primary); }
+
+    .planner-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .task-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .task-item.done {
+      opacity: 0.56;
+    }
+    .task-item.done .task-title {
+      text-decoration: line-through;
+    }
+
+    .task-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .task-item.done .task-check {
+      background: var(--green);
+      border-color: var(--green);
+      color: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       9. MODALS & TOAST
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 14, 18, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 150;
+    }
+
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      max-width: 440px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+    }
+    .swatch.selected {
+      border-color: var(--ink-primary);
+      transform: scale(1.12);
+    }
+
+    .toast-pill {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink-primary);
+      color: var(--bg-surface);
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       10. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 860px) {
+      .sidebar {
+        display: none;
+      }
+      .mobile-brand-header {
+        display: flex;
+      }
+      .main-stage {
+        margin-left: 0;
+        padding: 16px 16px 96px;
+      }
+      .bottom-nav {
+        display: flex;
+      }
+      .members-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .planner-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .members-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-trio {
+        grid-template-columns: 1fr;
+      }
+      .focus-ring-wrap {
+        width: 235px;
+        height: 235px;
+      }
+      .focus-main-clock {
+        font-size: 2.6rem;
+      }
+      .msg-row {
+        max-width: 88%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       VIEW 0: STUDY LAMP SIGN IN & SIGN UP AUTH SCREEN
+       ======================================================================== -->
+  <div id="view-auth" class="auth-screen">
+    <div class="auth-top-corner">
+      <button type="button" class="icon-btn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle Theme">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-brand">
+        <!-- Minimalist Study Lamp Logo -->
+        <div class="lamp-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6l3 7H6l3-7z"/>
+            <path d="M12 10v8"/>
+            <path d="M8 21h8"/>
+            <path d="M12 18h-2a2 2 0 0 0-2 2v1"/>
+          </svg>
+        </div>
+        <h1 style="font-size:1.35rem;font-weight:800;letter-spacing:-0.02em;">Study Lamp</h1>
+        <p style="font-size:0.8rem;color:var(--ink-muted);margin-top:2px;">
+          Light your desk &bull; Distraction-free timer &amp; group study room
+        </p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="tab-signin" class="auth-tab active" onclick="switchAuthTab('SIGNIN')">Sign In</button>
+        <button type="button" id="tab-signup" class="auth-tab" onclick="switchAuthTab('SIGNUP')">Create Account</button>
+      </div>
+
+      <div id="auth-error-box" class="auth-error hidden"></div>
+
+      <!-- SIGN IN FORM -->
+      <form id="form-signin" onsubmit="handleSignIn(event)">
+        <div class="form-group">
+          <label class="form-label" for="si-username">Username</label>
+          <input id="si-username" class="input-field" type="text" autocomplete="username" placeholder="Enter your username" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="si-password">Password</label>
+          <input id="si-password" class="input-field" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+        </div>
+
+        <div class="remember-row">
+          <label class="remember-label">
+            <input id="si-remember" type="checkbox" checked />
+            <span>Remember me on this device</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+          Sign In to Study Lamp &rarr;
+        </button>
+      </form>
+
+      <!-- SIGN UP FORM -->
+      <form id="form-signup" class="hidden" onsubmit="handleSignUp(event)">
+        <div class="form-group">
+          <label class="form-label" for="su-display">Display Name</label>
+          <input id="su-display" class="input-field" type="text" placeholder="e.g., Aarav" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="su-username">Username (unique)</label>
+          <input id="su-username" class="input-field" type="text" autocomplete="username" placeholder="e.g., aarav_jee" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="su-password">Password (min 4 characters)</label>
+          <input id="su-password" class="input-field" type="password" autocomplete="new-password" placeholder="Create a password" minlength="4" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="su-goal">Target Exam / Goal (optional)</label>
+          <input id="su-goal" class="input-field" type="text" placeholder="e.g., JEE 2027" />
+        </div>
+
+        <div class="remember-row">
+          <label class="remember-label">
+            <input id="su-remember" type="checkbox" checked />
+            <span>Remember me on this device</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+          Create Account &amp; Start Fresh &rarr;
+        </button>
+      </form>
+
+      <!-- Saved Accounts on This Device -->
+      <div id="saved-accounts-section" class="saved-accounts-box hidden">
+        <div style="font-size:0.74rem;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.04em;">
+          Saved Accounts on This Device
+        </div>
+        <div id="saved-accounts-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MAIN APPLICATION SHELL (SHOWN ONLY WHEN AUTHENTICATED)
+       ======================================================================== -->
+  <div id="view-app" class="app-layout hidden">
+    <!-- Desktop Left Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand-lockup">
+          <div class="lamp-logo-sm" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 3h6l3 7H6l3-7z"/>
+              <path d="M12 10v8"/>
+              <path d="M8 21h8"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size:1.08rem;font-weight:800;letter-spacing:-0.02em;">Study Lamp</div>
+            <div style="font-size:0.72rem;color:var(--ink-muted);font-weight:600;">Personal Focus Desk</div>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Primary Navigation">
+          <button type="button" class="nav-item active" data-tab="timer" onclick="switchTab('timer')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 3h6"/>
+            </svg>
+            <span>Timer</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="groups" onclick="switchTab('groups')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Study Groups</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="insights" onclick="switchTab('insights')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            <span>Insights</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="planner" onclick="switchTab('planner')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span>Planner</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-pill">
+          <div id="sb-avatar" class="user-avatar-circle">A</div>
+          <div style="min-width:0;flex:1;">
+            <div id="sb-display-name" style="font-size:0.84rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Aarav</div>
+            <div id="sb-username" style="font-size:0.72rem;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@aarav</div>
+          </div>
+        </div>
+
+        <button type="button" class="nav-item" onclick="openSwitchAccountModal()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/>
+          </svg>
+          <span>Switch Account</span>
+        </button>
+
+        <button type="button" class="nav-item" onclick="toggleTheme()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span id="sb-theme-label">Dark Mode</span>
+        </button>
+
+        <button type="button" class="nav-item" style="color:var(--danger);" onclick="signOutUser()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <main class="main-stage">
+      <div class="stage-inner">
+        <!-- Top Status Header -->
+        <header class="top-bar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="mobile-brand-header">
+              <div class="lamp-logo-sm" style="width:32px;height:32px;border-radius:10px;" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M9 3h6l3 7H6l3-7z"/><path d="M12 10v8"/><path d="M8 21h8"/>
+                </svg>
+              </div>
+              <strong style="font-size:1rem;font-weight:800;">Study Lamp</strong>
+            </div>
+
+            <div class="date-pill">
+              <span id="top-date-str">Sat, Nov 28</span>
+              <span id="top-dday-chip" class="hidden" style="color:var(--accent);font-weight:800;"></span>
+            </div>
+          </div>
+
+          <div class="top-actions">
+            <span id="top-user-badge" style="font-size:0.8rem;font-weight:700;color:var(--ink-secondary);padding:0 6px;"></span>
+            <button type="button" class="icon-btn" onclick="openSwitchAccountModal()" title="Switch Account" aria-label="Switch Account">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" onclick="toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            </button>
+            <button type="button" class="btn btn-subtle" style="padding:7px 13px;font-size:0.78rem;color:var(--danger);" onclick="signOutUser()">
+              Sign Out
+            </button>
+          </div>
+        </header>
+
+        <!-- ====================================================================
+             TAB 1: TIMER & SUBJECT STOPWATCH (STARTS AT 00:00:00)
+             ==================================================================== -->
+        <section id="view-timer">
+          <div class="hero-timer-card">
+            <div class="hero-label">Today's Study Lamp Time</div>
+            <div id="hero-total-clock" class="hero-clock tabular">00:00:00</div>
+
+            <div class="goal-progress-wrap">
+              <div class="goal-meta">
+                <span id="hero-goal-pct">0% of daily goal</span>
+                <span id="hero-goal-target" class="tabular">Target: 08:00:00</span>
+              </div>
+              <div class="progress-track">
+                <div id="hero-goal-bar" class="progress-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-header">
+            <h2 class="section-title">Your Subjects</h2>
+            <button type="button" class="btn btn-primary" style="padding:8px 16px;font-size:0.82rem;" onclick="openAddSubjectModal()">
+              + Add Subject
+            </button>
+          </div>
+
+          <div id="subjects-container"></div>
+        </section>
+
+        <!-- ====================================================================
+             TAB 2: STUDY GROUPS + REAL-TIME GROUP CHAT
+             ==================================================================== -->
+        <section id="view-groups" class="hidden">
+          <div class="section-header">
+            <h2 class="section-title">Study Groups &amp; Room Chat</h2>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-subtle" style="padding:8px 14px;font-size:0.8rem;" onclick="openJoinGroupModal()">
+                Join with Code
+              </button>
+              <button type="button" class="btn btn-primary" style="padding:8px 15px;font-size:0.8rem;" onclick="openCreateGroupModal()">
+                + Create Group
+              </button>
+            </div>
+          </div>
+
+          <div id="groups-container"></div>
+        </section>
+
+        <!-- ====================================================================
+             TAB 3: INSIGHTS — 24-HOUR TIMELINE & MONTHLY HEATMAP
+             ==================================================================== -->
+        <section id="view-insights" class="hidden">
+          <div class="kpi-trio">
+            <div class="kpi-tile">
+              <div class="kpi-tile-label">Today's Focus</div>
+              <div id="ins-today-val" class="kpi-tile-val tabular">00:00:00</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-tile-label">Total All-Time</div>
+              <div id="ins-alltime-val" class="kpi-tile-val tabular">0h 00m</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-tile-label">Active Streak</div>
+              <div id="ins-streak-val" class="kpi-tile-val tabular">0 Days</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="section-header" style="margin-bottom:4px;">
+              <h2 class="section-title">Today's 24-Hour Study Timeline</h2>
+              <span id="ins-session-count" style="font-size:0.78rem;color:var(--ink-muted);font-weight:600;">0 sessions</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--ink-muted);">Your recorded focus intervals appear automatically as color blocks.</p>
+
+            <div id="timeline-24h-bar" class="timeline-bar"></div>
+            <div class="timeline-ticks tabular">
+              <span>00:00</span>
+              <span>04:00</span>
+              <span>08:00</span>
+              <span>12:00</span>
+              <span>16:00</span>
+              <span>20:00</span>
+              <span>24:00</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="section-header" style="margin-bottom:10px;">
+              <h2 class="section-title">Subject Breakdown</h2>
+              <div class="subview-pills" style="margin-bottom:0;">
+                <button type="button" class="subview-pill active" id="bd-range-today" onclick="setBreakdownRange('TODAY')">Today</button>
+                <button type="button" class="subview-pill" id="bd-range-7" onclick="setBreakdownRange('7D')">7 Days</button>
+                <button type="button" class="subview-pill" id="bd-range-30" onclick="setBreakdownRange('30D')">30 Days</button>
+              </div>
+            </div>
+            <div id="breakdown-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-header" style="margin-bottom:4px;">
+              <h2 class="section-title">28-Day Consistency Heatmap</h2>
+              <span style="font-size:0.74rem;color:var(--ink-muted);font-weight:600;">Less &nbsp;&#9632; &#9632; &#9632; &#9632;&nbsp; More</span>
+            </div>
+            <div id="cal-heatmap" class="cal-grid"></div>
+          </div>
+        </section>
+
+        <!-- ====================================================================
+             TAB 4: PLANNER & DAILY TO-DO LIST (STARTS 100% EMPTY)
+             ==================================================================== -->
+        <section id="view-planner" class="hidden">
+          <div class="planner-controls">
+            <div class="card">
+              <div class="kpi-tile-label">Target Exam / Goal D-Day (Optional)</div>
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <input id="inp-dday-title" class="input-field" style="flex:1;" type="text" placeholder="e.g., JEE Main 2027" onchange="updateGoalSettings()" />
+                <input id="inp-dday-date" class="input-field" type="date" onchange="updateGoalSettings()" />
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="kpi-tile-label">Daily Study Target</span>
+                <strong id="lbl-daily-goal" style="color:var(--accent);font-size:0.95rem;">8.0 hrs</strong>
+              </div>
+              <input id="rng-daily-goal" type="range" min="1" max="16" step="0.5" value="8" style="width:100%;margin-top:14px;accent-color:var(--accent);" oninput="updateGoalSettings()" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h2 class="section-title">Today's Study Tasks</h2>
+              <span id="planner-done-stat" style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);">0/0 Done</span>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+              <input id="inp-task-title" class="input-field" style="flex:2;min-width:190px;" type="text" placeholder="Add a task you want to complete today..." onkeydown="if(event.key==='Enter') addTask()" />
+              <select id="sel-task-subj" class="input-field" style="flex:1;min-width:140px;"></select>
+              <select id="sel-task-mins" class="input-field" style="width:105px;">
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60" selected>60 min</option>
+                <option value="90">90 min</option>
+                <option value="120">120 min</option>
+              </select>
+              <button type="button" class="btn btn-primary" onclick="addTask()">+ Add</button>
+            </div>
+
+            <div id="tasks-container"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Mobile / Tablet Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Mobile Navigation">
+      <button type="button" class="bottom-nav-btn active" data-tab="timer" onclick="switchTab('timer')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 3h6"/>
+        </svg>
+        <span>Timer</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="groups" onclick="switchTab('groups')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+        </svg>
+        <span>Groups</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="insights" onclick="switchTab('insights')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>Insights</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="planner" onclick="switchTab('planner')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>Planner</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ========================================================================
+       DISTRACTION-FREE FULL-SCREEN FOCUS TIMER OVERLAY (USER-TRIGGERED ONLY)
+       ======================================================================== -->
+  <div id="focus-overlay" class="focus-overlay hidden">
+    <div class="focus-top">
+      <div class="awake-badge">
+        <span class="pulse-dot"></span>
+        <span>Study Lamp Lit</span>
+      </div>
+
+      <div class="mode-switcher">
+        <button type="button" class="mode-btn active" id="fmode-stopwatch" onclick="setFocusMode('STOPWATCH')">Stopwatch</button>
+        <button type="button" class="mode-btn" id="fmode-pomo50" onclick="setFocusMode('POMO50')">50/10</button>
+        <button type="button" class="mode-btn" id="fmode-pomo25" onclick="setFocusMode('POMO25')">25/5</button>
+      </div>
+    </div>
+
+    <div class="focus-center">
+      <div class="focus-subj-pill">
+        <span id="focus-subj-dot" style="width:10px;height:10px;border-radius:50%;background:#FF7A59;"></span>
+        <span id="focus-subj-name">Subject</span>
+      </div>
+
+      <div class="focus-ring-wrap">
+        <svg class="focus-ring-svg" width="270" height="270" viewBox="0 0 270 270">
+          <circle cx="135" cy="135" r="122" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8"/>
+          <circle id="focus-ring-circle" cx="135" cy="135" r="122" fill="none" stroke="#FF7A59" stroke-width="8" stroke-linecap="round" stroke-dasharray="766.5" stroke-dashoffset="766.5"/>
+        </svg>
+        <div id="focus-main-clock" class="focus-main-clock tabular">00:00:00</div>
+        <div id="focus-sub-clock" class="focus-sub-clock tabular">Today Subject Total: 00:00:00</div>
+      </div>
+
+      <div class="focus-controls">
+        <button type="button" id="btn-focus-pause" class="btn btn-subtle" style="background:rgba(255,255,255,0.12);color:#fff;padding:12px 24px;" onclick="toggleFocusPause()">
+          Pause
+        </button>
+        <button type="button" class="btn btn-primary" style="padding:12px 26px;" onclick="finishFocusSession()">
+          Finish &amp; Save
+        </button>
+      </div>
+    </div>
+
+    <div class="focus-bottom">
+      <div style="font-size:0.72rem;color:#8E8B96;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">
+        Allowed Desk Tools
+      </div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+        <button type="button" class="tool-chip" onclick="openToolModal('calc')">&#129518; Scientific Calculator</button>
+        <button type="button" class="tool-chip" onclick="openToolModal('notes')">&#128221; Quick Scratchpad</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODALS (ADD SUBJECT, CREATE GROUP, JOIN GROUP, SWITCH ACCOUNT, TOOLS)
+       ======================================================================== -->
+  <!-- Add Subject Modal -->
+  <div id="modal-subject" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:14px;">Add Study Subject</h3>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label class="form-label">Subject Name</label>
+          <input id="inp-new-subj-name" class="input-field" type="text" placeholder="e.g., Physics, Chemistry, Mathematics" onkeydown="if(event.key==='Enter') saveNewSubject()" />
+        </div>
+        <div>
+          <label class="form-label">Daily Target (Hours)</label>
+          <input id="inp-new-subj-goal" class="input-field" type="number" step="0.5" min="0.5" max="14" value="2" />
+        </div>
+        <div>
+          <label class="form-label">Lamp Color Dot</label>
+          <div id="swatch-picker" class="swatch-row"></div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+        <button type="button" class="btn btn-subtle" onclick="closeModal('modal-subject')">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveNewSubject()">Create Subject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Group Modal -->
+  <div id="modal-create-group" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:14px;">Create a Study Group</h3>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label class="form-label">Group Name</label>
+          <input id="inp-new-grp-name" class="input-field" type="text" placeholder="e.g., JEE 2027 Night Owls" />
+        </div>
+        <div>
+          <label class="form-label">Group Goal / Description</label>
+          <input id="inp-new-grp-desc" class="input-field" type="text" placeholder="e.g., 8h daily focus &amp; doubt chat" />
+        </div>
+        <div>
+          <label class="form-label">Group Exam D-Day Date (Optional)</label>
+          <input id="inp-new-grp-dday" class="input-field" type="date" />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+        <button type="button" class="btn btn-subtle" onclick="closeModal('modal-create-group')">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="createStudyGroup()">Create &amp; Get Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Join Group with Invite Code Modal -->
+  <div id="modal-join-group" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">Join Study Group</h3>
+      <p style="font-size:0.8rem;color:var(--ink-secondary);margin-bottom:12px;">
+        Enter the invite code shared by your study partner (e.g., <code>LAMP-4829</code>).
+      </p>
+      <input id="inp-join-code" class="input-field" style="text-transform:uppercase;font-family:var(--font-mono);font-weight:800;letter-spacing:0.08em;" type="text" placeholder="LAMP-XXXX" onkeydown="if(event.key==='Enter') joinStudyGroupByCode()" />
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+        <button type="button" class="btn btn-subtle" onclick="closeModal('modal-join-group')">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="joinStudyGroupByCode()">Join Group</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Account Switcher Modal -->
+  <div id="modal-switch-acct" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:1.02rem;font-weight:800;">Switch or Add Account</h3>
+        <button type="button" style="font-size:1.2rem;font-weight:800;color:var(--ink-muted);" onclick="closeModal('modal-switch-acct')">&times;</button>
+      </div>
+      <p style="font-size:0.8rem;color:var(--ink-secondary);margin-bottom:12px;">
+        Sign out to switch between friend accounts or create a new account on this device.
+      </p>
+      <div id="switch-acct-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;"></div>
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="closeModal('modal-switch-acct'); signOutUser();">
+        Go to Sign In / Create New Account &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- Allowed Tool Modal -->
+  <div id="modal-tool" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="tool-modal-title" style="font-size:1rem;font-weight:800;">Allowed Tool</h3>
+        <button type="button" style="font-size:1.2rem;font-weight:800;color:var(--ink-muted);" onclick="closeModal('modal-tool')">&times;</button>
+      </div>
+      <div id="tool-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-pill hidden"></div>
+
+  <script>
+    /* ==========================================================================
+       1. STORAGE KEYS & ZERO-MOCK CLEAN USER FACTORY
+       ========================================================================== */
+    const USERS_KEY = "studylamp_users_v1";
+    const SESSION_KEY = "studylamp_session_v1";
+    const GROUPS_KEY = "studylamp_groups_v1";
+    const THEME_KEY = "studylamp_theme_v1";
+
+    const SWATCH_COLORS = ["#FF6B4A", "#3B82F6", "#10B981", "#8B5CF6", "#F59E0B", "#EC4899", "#06B6D4"];
+
+    let currentUser = null;
+    let selectedSwatch = SWATCH_COLORS[0];
+    let activeGroupSubview = "CHAT"; // "CHAT" or "DESKS"
+    let activeBreakdownRange = "TODAY"; // "TODAY", "7D", "30D"
+
+    // Focus Timer Runtime State (Always starts stopped at 00:00:00)
+    let activeFocus = {
+      running: false,
+      paused: false,
+      subjectId: null,
+      mode: "STOPWATCH",
+      elapsedSec: 0,
+      startMinuteOfDay: 0,
+      intervalId: null
+    };
+
+    /* ==========================================================================
+       2. SAFE STORAGE & PASSWORD HASHING HELPERS
+       ========================================================================== */
+    function hashPassword(pwd) {
+      let h = 2166136261;
+      for (let i = 0; i < pwd.length; i++) {
+        h ^= pwd.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return "lamp_" + (h >>> 0).toString(16);
+    }
+
+    function getAllUsers() {
+      try {
+        return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveAllUsers(usersObj) {
+      try {
+        localStorage.setItem(USERS_KEY, JSON.stringify(usersObj));
+      } catch (e) {}
+    }
+
+    function getAllGroups() {
+      try {
+        return JSON.parse(localStorage.getItem(GROUPS_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveAllGroups(groupsArr) {
+      try {
+        localStorage.setItem(GROUPS_KEY, JSON.stringify(groupsArr));
+      } catch (e) {}
+    }
+
+    function persistCurrentUser() {
+      if (!currentUser) return;
+      const users = getAllUsers();
+      users[currentUser.username] = currentUser;
+      saveAllUsers(users);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* ==========================================================================
+       3. THEME MANAGEMENT
+       ========================================================================== */
+    function applySavedTheme() {
+      let t = "light";
+      try {
+        t = localStorage.getItem(THEME_KEY) || "light";
+      } catch (e) {}
+      document.documentElement.setAttribute("data-theme", t);
+      const lbl = document.getElementById("sb-theme-label");
+      if (lbl) lbl.textContent = t === "dark" ? "Light Mode" : "Dark Mode";
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      const next = cur === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (e) {}
+      const lbl = document.getElementById("sb-theme-label");
+      if (lbl) lbl.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+    }
+
+    /* ==========================================================================
+       4. AUTHENTICATION FLOW (SIGN UP, SIGN IN, REMEMBER ME, SWITCH ACCOUNT)
+       ========================================================================== */
+    function switchAuthTab(tab) {
+      const isSignIn = tab === "SIGNIN";
+      document.getElementById("tab-signin").classList.toggle("active", isSignIn);
+      document.getElementById("tab-signup").classList.toggle("active", !isSignIn);
+      document.getElementById("form-signin").classList.toggle("hidden", !isSignIn);
+      document.getElementById("form-signup").classList.toggle("hidden", isSignIn);
+      document.getElementById("auth-error-box").classList.add("hidden");
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById("auth-error-box");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function renderSavedAccountsOnAuth() {
+      const users = getAllUsers();
+      const list = Object.values(users);
+      const sec = document.getElementById("saved-accounts-section");
+      const container = document.getElementById("saved-accounts-list");
+
+      if (list.length === 0) {
+        sec.classList.add("hidden");
+        return;
+      }
+      sec.classList.remove("hidden");
+      container.innerHTML = list.map(u => `
+        <button type="button" class="saved-acct-chip" onclick="prefillSignIn('${escapeHtml(u.username)}')">
+          <span>${escapeHtml(u.displayName)} <span style="color:var(--ink-muted);font-weight:600;">(@${escapeHtml(u.username)})</span></span>
+          <span style="color:var(--accent);font-size:0.75rem;">Sign In &rarr;</span>
+        </button>
+      `).join("");
+    }
+
+    function prefillSignIn(username) {
+      switchAuthTab("SIGNIN");
+      document.getElementById("si-username").value = username;
+      document.getElementById("si-password").focus();
+    }
+
+    function handleSignUp(ev) {
+      ev.preventDefault();
+      const displayName = document.getElementById("su-display").value.trim();
+      const username = document.getElementById("su-username").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      const password = document.getElementById("su-password").value;
+      const goalTitle = document.getElementById("su-goal").value.trim();
+      const remember = document.getElementById("su-remember").checked;
+
+      if (!displayName || !username) {
+        showAuthError("Please enter a valid Display Name and Username (letters, numbers, underscore).");
+        return;
+      }
+
+      const users = getAllUsers();
+      if (users[username]) {
+        showAuthError(`Username "@${username}" is already taken. Please choose another or Sign In.`);
+        return;
+      }
+
+      // 100% CLEAN & EMPTY INITIAL USER RECORD
+      const newUser = {
+        username,
+        displayName,
+        passwordHash: hashPassword(password),
+        ddayTitle: goalTitle,
+        ddayDate: "",
+        dailyGoalHours: 8,
+        scratchpad: "",
+        liveSubject: null,
+        subjects: [],
+        sessions: [],
+        tasks: [],
+        activeGroupId: null
+      };
+
+      users[username] = newUser;
+      saveAllUsers(users);
+      completeLogin(newUser, remember);
+    }
+
+    function handleSignIn(ev) {
+      ev.preventDefault();
+      const username = document.getElementById("si-username").value.trim().toLowerCase();
+      const password = document.getElementById("si-password").value;
+      const remember = document.getElementById("si-remember").checked;
+
+      const users = getAllUsers();
+      const found = users[username];
+      if (!found || found.passwordHash !== hashPassword(password)) {
+        showAuthError("Invalid username or password. Please check your credentials.");
+        return;
+      }
+
+      completeLogin(found, remember);
+    }
+
+    function completeLogin(userObj, remember) {
+      currentUser = userObj;
+      currentUser.liveSubject = null;
+      persistCurrentUser();
+
+      try {
+        if (remember) {
+          localStorage.setItem(SESSION_KEY, userObj.username);
+          sessionStorage.removeItem(SESSION_KEY);
+        } else {
+          sessionStorage.setItem(SESSION_KEY, userObj.username);
+          localStorage.removeItem(SESSION_KEY);
+        }
+      } catch (e) {}
+
+      // Ensure timer is stopped & clean on login
+      clearInterval(activeFocus.intervalId);
+      activeFocus.running = false;
+      activeFocus.paused = false;
+      activeFocus.elapsedSec = 0;
+
+      document.getElementById("sb-avatar").textContent = userObj.displayName.slice(0, 1).toUpperCase();
+      document.getElementById("sb-display-name").textContent = userObj.displayName;
+      document.getElementById("sb-username").textContent = `@${userObj.username}`;
+      document.getElementById("top-user-badge").textContent = `${userObj.displayName} (@${userObj.username})`;
+
+      document.getElementById("view-auth").classList.add("hidden");
+      document.getElementById("view-app").classList.remove("hidden");
+      switchTab("timer");
+    }
+
+    function signOutUser() {
+      if (activeFocus.running) {
+        finishFocusSession();
+      }
+      if (currentUser) {
+        currentUser.liveSubject = null;
+        persistCurrentUser();
+      }
+      currentUser = null;
+      try {
+        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+
+      document.getElementById("si-password").value = "";
+      document.getElementById("view-app").classList.add("hidden");
+      document.getElementById("view-auth").classList.remove("hidden");
+      renderSavedAccountsOnAuth();
+      showToast("Signed out safely. Your data is saved.");
+    }
+
+    function openSwitchAccountModal() {
+      const users = Object.values(getAllUsers());
+      const listEl = document.getElementById("switch-acct-list");
+      listEl.innerHTML = users.map(u => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:var(--bg-subtle);font-size:0.84rem;">
+          <div>
+            <strong>${escapeHtml(u.displayName)}</strong>
+            <span style="color:var(--ink-muted);">(@${escapeHtml(u.username)})</span>
+          </div>
+          ${u.username === currentUser.username
+            ? `<span style="color:var(--green);font-weight:800;font-size:0.75rem;">Active</span>`
+            : `<button type="button" class="btn btn-subtle" style="padding:4px 10px;font-size:0.74rem;" onclick="closeModal('modal-switch-acct'); signOutUser(); prefillSignIn('${escapeHtml(u.username)}');">Switch</button>`}
+        </div>
+      `).join("");
+      document.getElementById("modal-switch-acct").classList.remove("hidden");
+    }
+
+    /* ==========================================================================
+       5. DATE, FORMATTING & NAVIGATION
+       ========================================================================== */
+    function getLocalDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatHMS(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function formatHM(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      return `${hrs}h ${String(mins).padStart(2, "0")}m`;
+    }
+
+    function switchTab(tabName) {
+      ["timer", "groups", "insights", "planner"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tabName);
+      });
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+
+      if (tabName === "timer") renderTimerView();
+      if (tabName === "groups") renderGroupsView();
+      if (tabName === "insights") renderInsightsView();
+      if (tabName === "planner") renderPlannerView();
+      window.scrollTo(0, 0);
+    }
+
+    function renderTopHeader() {
+      const now = new Date();
+      document.getElementById("top-date-str").textContent = now.toLocaleDateString("en-US", {
+        weekday: "short", month: "short", day: "numeric"
+      });
+
+      const ddayChip = document.getElementById("top-dday-chip");
+      if (currentUser && currentUser.ddayDate) {
+        const targetDate = new Date(currentUser.ddayDate + "T00:00:00");
+        const todayZero = new Date(getLocalDateStr(0) + "T00:00:00");
+        const diffDays = Math.round((targetDate - todayZero) / 86400000);
+        const dStr = diffDays >= 0 ? `D-${diffDays}` : `D+${Math.abs(diffDays)}`;
+        ddayChip.textContent = currentUser.ddayTitle ? `• ${currentUser.ddayTitle} (${dStr})` : `• ${dStr}`;
+        ddayChip.classList.remove("hidden");
+      } else {
+        ddayChip.classList.add("hidden");
+      }
+    }
+
+    /* ==========================================================================
+       6. TIMER & SUBJECT STOPWATCH (100% CLEAN USER-CREATED SUBJECTS)
+       ========================================================================== */
+    function getUserTodaySeconds(userObj) {
+      const today = getLocalDateStr(0);
+      return (userObj.sessions || [])
+        .filter(s => s.dateStr === today)
+        .reduce((acc, s) => acc + s.durationSec, 0);
+    }
+
+    function getSubjectSecondsToday(subjectId) {
+      const today = getLocalDateStr(0);
+      let total = currentUser.sessions
+        .filter(s => s.dateStr === today && s.subjectId === subjectId)
+        .reduce((acc, s) => acc + s.durationSec, 0);
+      if (activeFocus.running && activeFocus.subjectId === subjectId) {
+        total += activeFocus.elapsedSec;
+      }
+      return total;
+    }
+
+    function renderTimerView() {
+      renderTopHeader();
+      const totalSec = getUserTodaySeconds(currentUser) + (activeFocus.running ? activeFocus.elapsedSec : 0);
+      const goalSec = Math.max(1800, (currentUser.dailyGoalHours || 8) * 3600);
+      const pct = Math.min(100, Math.round((totalSec / goalSec) * 100));
+
+      document.getElementById("hero-total-clock").textContent = formatHMS(totalSec);
+      document.getElementById("hero-goal-pct").textContent = `${pct}% of daily goal`;
+      document.getElementById("hero-goal-target").textContent = `Target: ${formatHMS(goalSec)}`;
+      document.getElementById("hero-goal-bar").style.width = `${pct}%`;
+
+      const container = document.getElementById("subjects-container");
+      if (currentUser.subjects.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M9 3h6l3 7H6l3-7z"/><path d="M12 10v8"/><path d="M8 21h8"/>
+              </svg>
+            </div>
+            <h3 style="font-size:1rem;font-weight:800;">Light your Study Lamp</h3>
+            <p style="font-size:0.82rem;color:var(--ink-muted);max-width:360px;">
+              Your desk starts completely clean. Add your first subject (e.g., Physics, Chemistry, Maths) to start timing your focus sessions.
+            </p>
+            <button type="button" class="btn btn-primary" style="margin-top:6px;" onclick="openAddSubjectModal()">
+              + Add Your First Subject
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `<div class="subjects-list">${currentUser.subjects.map(subj => {
+        const sec = getSubjectSecondsToday(subj.id);
+        const sGoalSec = (subj.goalHours || 2) * 3600;
+        const sPct = Math.min(100, Math.round((sec / sGoalSec) * 100));
+
+        return `
+          <div class="subject-row">
+            <div class="subj-left">
+              <button type="button" class="play-circle" style="background:${subj.color};" onclick="startFocusSession('${subj.id}')" aria-label="Start ${escapeHtml(subj.name)}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6 4 20 12 6 20 6 4"/>
+                </svg>
+              </button>
+              <div class="subj-info">
+                <div class="subj-name">${escapeHtml(subj.name)}</div>
+                <div class="subj-sub">
+                  <span>Goal: ${subj.goalHours}h (${sPct}%)</span>
+                  <div class="progress-track" style="width:72px;height:5px;">
+                    <div class="progress-fill" style="width:${sPct}%;background:${subj.color};"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span class="tabular" style="font-size:1.02rem;font-weight:700;">${formatHMS(sec)}</span>
+              <button type="button" style="color:var(--ink-muted);font-size:1.1rem;padding:4px;" title="Delete Subject" onclick="deleteSubject('${subj.id}')">&times;</button>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    }
+
+    function openAddSubjectModal() {
+      document.getElementById("inp-new-subj-name").value = "";
+      const picker = document.getElementById("swatch-picker");
+      picker.innerHTML = SWATCH_COLORS.map(c => `
+        <button type="button" class="swatch ${c === selectedSwatch ? "selected" : ""}" style="background:${c};" onclick="pickSwatch('${c}')"></button>
+      `).join("");
+      document.getElementById("modal-subject").classList.remove("hidden");
+      setTimeout(() => document.getElementById("inp-new-subj-name").focus(), 40);
+    }
+
+    function pickSwatch(c) {
+      selectedSwatch = c;
+      openAddSubjectModal();
+    }
+
+    function saveNewSubject() {
+      const name = document.getElementById("inp-new-subj-name").value.trim();
+      if (!name) return;
+      const goalHours = parseFloat(document.getElementById("inp-new-subj-goal").value) || 2;
+      currentUser.subjects.push({
+        id: "sub_" + Date.now(),
+        name,
+        color: selectedSwatch,
+        goalHours
+      });
+      persistCurrentUser();
+      closeModal("modal-subject");
+      renderTimerView();
+      showToast(`Added "${name}" to your desk`);
+    }
+
+    function deleteSubject(id) {
+      currentUser.subjects = currentUser.subjects.filter(s => s.id !== id);
+      persistCurrentUser();
+      renderTimerView();
+    }
+
+    /* ==========================================================================
+       7. FULL-SCREEN FOCUS TIMER (ONLY STARTS WHEN USER TAPS PLAY)
+       ========================================================================== */
+    function startFocusSession(subjectId) {
+      const subj = currentUser.subjects.find(s => s.id === subjectId);
+      if (!subj) return;
+
+      const now = new Date();
+      activeFocus.running = true;
+      activeFocus.paused = false;
+      activeFocus.subjectId = subj.id;
+      activeFocus.elapsedSec = 0;
+      activeFocus.startMinuteOfDay = now.getHours() * 60 + now.getMinutes();
+
+      currentUser.liveSubject = subj.name;
+      persistCurrentUser();
+
+      document.getElementById("focus-subj-name").textContent = subj.name;
+      document.getElementById("focus-subj-dot").style.background = subj.color;
+      document.getElementById("focus-ring-circle").style.stroke = subj.color;
+      document.getElementById("btn-focus-pause").textContent = "Pause";
+
+      updateFocusOverlayUI();
+      document.getElementById("focus-overlay").classList.remove("hidden");
+
+      clearInterval(activeFocus.intervalId);
+      activeFocus.intervalId = setInterval(() => {
+        if (!activeFocus.paused) {
+          activeFocus.elapsedSec++;
+          updateFocusOverlayUI();
+        }
+      }, 1000);
+    }
+
+    function setFocusMode(mode) {
+      activeFocus.mode = mode;
+      document.getElementById("fmode-stopwatch").classList.toggle("active", mode === "STOPWATCH");
+      document.getElementById("fmode-pomo50").classList.toggle("active", mode === "POMO50");
+      document.getElementById("fmode-pomo25").classList.toggle("active", mode === "POMO25");
+      updateFocusOverlayUI();
+    }
+
+    function updateFocusOverlayUI() {
+      const subj = currentUser.subjects.find(s => s.id === activeFocus.subjectId);
+      const todaySubjSec = getSubjectSecondsToday(activeFocus.subjectId);
+      const goalSec = ((subj && subj.goalHours) || 2) * 3600;
+
+      const mainClock = document.getElementById("focus-main-clock");
+      const subClock = document.getElementById("focus-sub-clock");
+      const ring = document.getElementById("focus-ring-circle");
+      const circumference = 766.5;
+
+      if (activeFocus.mode === "STOPWATCH") {
+        mainClock.textContent = formatHMS(activeFocus.elapsedSec);
+        subClock.textContent = `Today Subject Total: ${formatHMS(todaySubjSec)}`;
+        const ratio = Math.min(1, todaySubjSec / goalSec);
+        ring.style.strokeDashoffset = circumference * (1 - ratio);
+      } else {
+        const blockSec = activeFocus.mode === "POMO50" ? 50 * 60 : 25 * 60;
+        const rem = Math.max(0, blockSec - (activeFocus.elapsedSec % blockSec));
+        mainClock.textContent = formatHMS(rem);
+        subClock.textContent = `Elapsed: ${formatHMS(activeFocus.elapsedSec)} • Pomodoro`;
+        const ratio = 1 - (rem / blockSec);
+        ring.style.strokeDashoffset = circumference * (1 - ratio);
+      }
+    }
+
+    function toggleFocusPause() {
+      activeFocus.paused = !activeFocus.paused;
+      document.getElementById("btn-focus-pause").textContent = activeFocus.paused ? "Resume" : "Pause";
+    }
+
+    function finishFocusSession() {
+      clearInterval(activeFocus.intervalId);
+      const loggedSec = activeFocus.elapsedSec;
+      if (loggedSec >= 1) {
+        currentUser.sessions.push({
+          id: "sess_" + Date.now(),
+          subjectId: activeFocus.subjectId,
+          dateStr: getLocalDateStr(0),
+          startMinute: activeFocus.startMinuteOfDay,
+          durationSec: loggedSec
+        });
+        showToast(`Saved ${formatHMS(loggedSec)} focus session!`);
+      }
+
+      currentUser.liveSubject = null;
+      persistCurrentUser();
+
+      activeFocus.running = false;
+      activeFocus.paused = false;
+      activeFocus.elapsedSec = 0;
+      document.getElementById("focus-overlay").classList.add("hidden");
+      renderTimerView();
+    }
+
+    /* ==========================================================================
+       8. STUDY GROUPS + REAL-TIME GROUP CHAT FEATURE
+       ========================================================================== */
+    function renderGroupsView() {
+      const allGroups = getAllGroups();
+      const myGroups = allGroups.filter(g => g.members.includes(currentUser.username));
+      const container = document.getElementById("groups-container");
+
+      if (myGroups.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+              </svg>
+            </div>
+            <h3 style="font-size:1rem;font-weight:800;">No study groups yet</h3>
+            <p style="font-size:0.82rem;color:var(--ink-muted);max-width:390px;">
+              Create your own Study Lamp room and share the invite code with friends so you can track focus times together and chat in real time.
+            </p>
+            <div style="display:flex;gap:10px;margin-top:8px;">
+              <button type="button" class="btn btn-subtle" onclick="openJoinGroupModal()">Join with Code</button>
+              <button type="button" class="btn btn-primary" onclick="openCreateGroupModal()">+ Create Study Group</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (!myGroups.some(g => g.id === currentUser.activeGroupId)) {
+        currentUser.activeGroupId = myGroups[0].id;
+        persistCurrentUser();
+      }
+
+      const activeGrp = myGroups.find(g => g.id === currentUser.activeGroupId) || myGroups[0];
+      if (!Array.isArray(activeGrp.messages)) activeGrp.messages = [];
+      if (!activeGrp.cheers) activeGrp.cheers = {};
+      const allUsers = getAllUsers();
+
+      // D-Day calculation for group banner
+      let groupDdayStr = "";
+      if (activeGrp.ddayDate) {
+        const targetDate = new Date(activeGrp.ddayDate + "T00:00:00");
+        const todayZero = new Date(getLocalDateStr(0) + "T00:00:00");
+        const diffDays = Math.round((targetDate - todayZero) / 86400000);
+        groupDdayStr = diffDays >= 0 ? ` • Exam D-${diffDays}` : ` • Exam D+${Math.abs(diffDays)}`;
+      }
+
+      const tabsHtml = `
+        <div class="group-tabs">
+          ${myGroups.map(g => `
+            <button type="button" class="group-tab ${g.id === activeGrp.id ? "active" : ""}" onclick="selectGroup('${g.id}')">
+              ${escapeHtml(g.name)}
+            </button>
+          `).join("")}
+        </div>
+      `;
+
+      const bannerHtml = `
+        <div class="group-banner">
+          <div>
+            <div style="font-size:1.1rem;font-weight:800;">${escapeHtml(activeGrp.name)}${groupDdayStr}</div>
+            <div style="font-size:0.8rem;opacity:0.92;">${escapeHtml(activeGrp.desc || "Study Lamp Accountability & Chat Room")}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+            <button type="button" class="invite-pill" onclick="copyInviteCode('${escapeHtml(activeGrp.inviteCode)}')" title="Click to Copy Invite Code">
+              Code: ${escapeHtml(activeGrp.inviteCode)} &#128203;
+            </button>
+            <span style="font-size:0.74rem;opacity:0.92;">${activeGrp.members.length} Member(s)</span>
+          </div>
+        </div>
+      `;
+
+      const subviewSwitchHtml = `
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div class="subview-pills" style="margin-bottom:0;">
+            <button type="button" class="subview-pill ${activeGroupSubview === "CHAT" ? "active" : ""}" onclick="setGroupSubview('CHAT')">
+              &#128172; Group Chat (${activeGrp.messages.length})
+            </button>
+            <button type="button" class="subview-pill ${activeGroupSubview === "DESKS" ? "active" : ""}" onclick="setGroupSubview('DESKS')">
+              &#128161; Member Desks (${activeGrp.members.length})
+            </button>
+          </div>
+        </div>
+      `;
+
+      let bodyHtml = "";
+      if (activeGroupSubview === "DESKS") {
+        bodyHtml = `
+          <div class="members-grid">
+            ${activeGrp.members.map(uname => {
+              const uObj = allUsers[uname];
+              if (!uObj) return "";
+              const todaySec = getUserTodaySeconds(uObj);
+              const isStudying = Boolean(uObj.liveSubject);
+              const cheersCount = activeGrp.cheers[uname] || 0;
+
+              return `
+                <div class="member-card">
+                  <div class="member-avatar ${isStudying ? "studying" : ""}">
+                    ${escapeHtml(uObj.displayName.slice(0, 2).toUpperCase())}
+                    <span class="lamp-dot ${isStudying ? "on" : ""}"></span>
+                  </div>
+                  <div style="font-weight:800;font-size:0.92rem;">${escapeHtml(uObj.displayName)} ${uname === currentUser.username ? "(You)" : ""}</div>
+                  <div style="font-size:0.74rem;color:var(--ink-muted);margin-bottom:6px;">
+                    ${isStudying ? `<span style="color:var(--green);font-weight:700;">Studying ${escapeHtml(uObj.liveSubject)}</span>` : `@${escapeHtml(uname)} • Resting`}
+                  </div>
+                  <div class="tabular" style="font-size:1.08rem;font-weight:800;color:var(--accent);">${formatHMS(todaySec)}</div>
+                  <div style="display:flex;gap:6px;margin-top:10px;">
+                    <button type="button" class="reaction-btn" onclick="cheerMember('${escapeHtml(uname)}')">
+                      &#128293; Cheer (${cheersCount})
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else {
+        // GROUP CHAT INTERFACE
+        const msgsHtml = activeGrp.messages.length === 0
+          ? `<div style="margin:auto;text-align:center;color:var(--ink-muted);font-size:0.84rem;padding:20px;">
+              No messages in <strong>${escapeHtml(activeGrp.name)}</strong> yet.<br/>Say hello or share your study target for today!
+             </div>`
+          : activeGrp.messages.map(m => {
+              const isMine = m.sender === currentUser.username;
+              const reacts = m.reactions || { "🔥": 0, "👍": 0, "💡": 0 };
+              return `
+                <div class="msg-row ${isMine ? "mine" : "other"}">
+                  <div class="msg-meta">
+                    <strong>${escapeHtml(m.displayName)}</strong>
+                    <span>(@${escapeHtml(m.sender)})</span>
+                    ${m.studying ? `<span class="studying-tag">Studying ${escapeHtml(m.studying)}</span>` : ""}
+                    <span>&bull; ${escapeHtml(m.time)}</span>
+                  </div>
+                  <div class="msg-bubble">${escapeHtml(m.text)}</div>
+                  <div class="msg-reactions">
+                    ${["🔥", "👍", "💡"].map(emo => `
+                      <button type="button" class="msg-react-pill" onclick="reactToMessage('${m.id}', '${emo}')">
+                        ${emo}${reacts[emo] ? " " + reacts[emo] : ""}
+                      </button>
+                    `).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+        bodyHtml = `
+          <div class="chat-shell">
+            <div class="chat-header">
+              <div>
+                <strong style="font-size:0.92rem;">${escapeHtml(activeGrp.name)} — Live Chat</strong>
+                <div style="font-size:0.74rem;color:var(--ink-muted);">${activeGrp.members.length} member(s) in room</div>
+              </div>
+              <button type="button" class="btn btn-subtle" style="padding:6px 12px;font-size:0.76rem;" onclick="shareMyStudyStatusToChat()">
+                Share Today's Time
+              </button>
+            </div>
+
+            <div id="group-chat-scroll" class="chat-messages">
+              ${msgsHtml}
+            </div>
+
+            <div class="chat-composer">
+              <input id="inp-group-chat" class="input-field" style="flex:1;border-radius:999px;" type="text" placeholder="Message ${escapeHtml(activeGrp.name)}..." onkeydown="if(event.key==='Enter') sendGroupChatMessage()" />
+              <button type="button" class="btn btn-primary" style="padding:10px 20px;" onclick="sendGroupChatMessage()">
+                Send
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = tabsHtml + bannerHtml + subviewSwitchHtml + bodyHtml;
+
+      const chatBox = document.getElementById("group-chat-scroll");
+      if (chatBox) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    function setGroupSubview(view) {
+      activeGroupSubview = view;
+      renderGroupsView();
+    }
+
+    function copyInviteCode(code) {
+      try {
+        const tmp = document.createElement("textarea");
+        tmp.value = code;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+        showToast(`Copied invite code: ${code}`);
+      } catch (e) {
+        showToast(`Invite code: ${code}`);
+      }
+    }
+
+    function openCreateGroupModal() {
+      document.getElementById("inp-new-grp-name").value = "";
+      document.getElementById("inp-new-grp-desc").value = "";
+      document.getElementById("inp-new-grp-dday").value = "";
+      document.getElementById("modal-create-group").classList.remove("hidden");
+      setTimeout(() => document.getElementById("inp-new-grp-name").focus(), 40);
+    }
+
+    function createStudyGroup() {
+      const name = document.getElementById("inp-new-grp-name").value.trim();
+      if (!name) return;
+      const desc = document.getElementById("inp-new-grp-desc").value.trim();
+      const ddayDate = document.getElementById("inp-new-grp-dday").value;
+      const code = "LAMP-" + Math.floor(1000 + Math.random() * 9000);
+
+      const newGrp = {
+        id: "grp_" + Date.now(),
+        name,
+        desc,
+        ddayDate,
+        inviteCode: code,
+        members: [currentUser.username],
+        cheers: {},
+        messages: []
+      };
+
+      const groups = getAllGroups();
+      groups.unshift(newGrp);
+      saveAllGroups(groups);
+
+      currentUser.activeGroupId = newGrp.id;
+      persistCurrentUser();
+      activeGroupSubview = "CHAT";
+      closeModal("modal-create-group");
+      renderGroupsView();
+      showToast(`Created "${name}" • Invite Code: ${code}`);
+    }
+
+    function openJoinGroupModal() {
+      document.getElementById("inp-join-code").value = "";
+      document.getElementById("modal-join-group").classList.remove("hidden");
+      setTimeout(() => document.getElementById("inp-join-code").focus(), 40);
+    }
+
+    function joinStudyGroupByCode() {
+      const code = document.getElementById("inp-join-code").value.trim().toUpperCase();
+      if (!code) return;
+      const groups = getAllGroups();
+      const target = groups.find(g => g.inviteCode === code);
+      if (!target) {
+        showToast("Invalid invite code. Check with your study partner.");
+        return;
+      }
+      if (!target.members.includes(currentUser.username)) {
+        target.members.push(currentUser.username);
+        if (!Array.isArray(target.messages)) target.messages = [];
+        const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        target.messages.push({
+          id: "msg_" + Date.now(),
+          sender: currentUser.username,
+          displayName: currentUser.displayName,
+          text: `Joined the study room! 👋`,
+          time: nowStr,
+          studying: currentUser.liveSubject || null,
+          reactions: { "🔥": 0, "👍": 0, "💡": 0 }
+        });
+        saveAllGroups(groups);
+      }
+      currentUser.activeGroupId = target.id;
+      persistCurrentUser();
+      activeGroupSubview = "CHAT";
+      closeModal("modal-join-group");
+      renderGroupsView();
+      showToast(`Joined "${target.name}"!`);
+    }
+
+    function selectGroup(id) {
+      currentUser.activeGroupId = id;
+      persistCurrentUser();
+      renderGroupsView();
+    }
+
+    function cheerMember(targetUsername) {
+      const groups = getAllGroups();
+      const grp = groups.find(g => g.id === currentUser.activeGroupId);
+      if (!grp) return;
+      if (!grp.cheers) grp.cheers = {};
+      grp.cheers[targetUsername] = (grp.cheers[targetUsername] || 0) + 1;
+      saveAllGroups(groups);
+      renderGroupsView();
+      showToast(`Sent a warm lamp cheer to @${targetUsername}! 🔥`);
+    }
+
+    function sendGroupChatMessage(customText) {
+      const inp = document.getElementById("inp-group-chat");
+      const txt = customText || (inp ? inp.value.trim() : "");
+      if (!txt) return;
+
+      const groups = getAllGroups();
+      const grp = groups.find(g => g.id === currentUser.activeGroupId);
+      if (!grp) return;
+      if (!Array.isArray(grp.messages)) grp.messages = [];
+
+      const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      grp.messages.push({
+        id: "msg_" + Date.now() + "_" + Math.floor(Math.random() * 100),
+        sender: currentUser.username,
+        displayName: currentUser.displayName,
+        text: txt,
+        time: nowStr,
+        studying: currentUser.liveSubject || null,
+        reactions: { "🔥": 0, "👍": 0, "💡": 0 }
+      });
+
+      saveAllGroups(groups);
+      if (inp && !customText) inp.value = "";
+      renderGroupsView();
+    }
+
+    function shareMyStudyStatusToChat() {
+      const todaySec = getUserTodaySeconds(currentUser);
+      sendGroupChatMessage(`📊 Study Update: Completed ${formatHMS(todaySec)} today!`);
+    }
+
+    function reactToMessage(msgId, emoji) {
+      const groups = getAllGroups();
+      const grp = groups.find(g => g.id === currentUser.activeGroupId);
+      if (!grp || !Array.isArray(grp.messages)) return;
+      const msg = grp.messages.find(m => m.id === msgId);
+      if (!msg) return;
+      if (!msg.reactions) msg.reactions = { "🔥": 0, "👍": 0, "💡": 0 };
+      msg.reactions[emoji] = (msg.reactions[emoji] || 0) + 1;
+      saveAllGroups(groups);
+      renderGroupsView();
+    }
+
+    /* ==========================================================================
+       9. INSIGHTS (24-HOUR TIMELINE & MONTHLY HEATMAP)
+       ========================================================================== */
+    function computeUserStreak() {
+      let streak = 0;
+      for (let i = 0; i < 60; i++) {
+        const dStr = getLocalDateStr(-i);
+        const sec = currentUser.sessions
+          .filter(s => s.dateStr === dStr)
+          .reduce((a, b) => a + b.durationSec, 0);
+        if (sec > 0) streak++;
+        else if (i > 0) break;
+      }
+      return streak;
+    }
+
+    function setBreakdownRange(range) {
+      activeBreakdownRange = range;
+      document.getElementById("bd-range-today").classList.toggle("active", range === "TODAY");
+      document.getElementById("bd-range-7").classList.toggle("active", range === "7D");
+      document.getElementById("bd-range-30").classList.toggle("active", range === "30D");
+      renderInsightsView();
+    }
+
+    function renderInsightsView() {
+      const todayStr = getLocalDateStr(0);
+      const todaySessions = currentUser.sessions.filter(s => s.dateStr === todayStr);
+      const todaySec = todaySessions.reduce((a, b) => a + b.durationSec, 0);
+      const allTimeSec = currentUser.sessions.reduce((a, b) => a + b.durationSec, 0);
+
+      document.getElementById("ins-today-val").textContent = formatHMS(todaySec);
+      document.getElementById("ins-alltime-val").textContent = formatHM(allTimeSec);
+      document.getElementById("ins-streak-val").textContent = `${computeUserStreak()} Days`;
+      document.getElementById("ins-session-count").textContent = `${todaySessions.length} session(s)`;
+
+      // 24-Hour Timeline Bar
+      const bar = document.getElementById("timeline-24h-bar");
+      bar.innerHTML = todaySessions.map(sess => {
+        const subj = currentUser.subjects.find(s => s.id === sess.subjectId) || { color: "#FF6B4A", name: "Study" };
+        const leftPct = Math.min(99, (sess.startMinute / 1440) * 100);
+        const widthPct = Math.max(0.8, ((sess.durationSec / 60) / 1440) * 100);
+        return `<div class="timeline-block" style="left:${leftPct}%;width:${widthPct}%;background:${subj.color};" title="${escapeHtml(subj.name)} • ${formatHMS(sess.durationSec)}"></div>`;
+      }).join("");
+
+      // Filter sessions for breakdown range
+      const validDates = new Set();
+      const daysCount = activeBreakdownRange === "TODAY" ? 1 : (activeBreakdownRange === "7D" ? 7 : 30);
+      for (let i = 0; i < daysCount; i++) {
+        validDates.add(getLocalDateStr(-i));
+      }
+      const rangeSessions = currentUser.sessions.filter(s => validDates.has(s.dateStr));
+      const rangeTotalSec = rangeSessions.reduce((a, b) => a + b.durationSec, 0);
+
+      const bdEl = document.getElementById("breakdown-list");
+      if (rangeTotalSec === 0 || currentUser.subjects.length === 0) {
+        bdEl.innerHTML = `<div style="font-size:0.84rem;color:var(--ink-muted);">No focus sessions recorded in this period yet.</div>`;
+      } else {
+        bdEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px;">${currentUser.subjects.map(subj => {
+          const sSec = rangeSessions.filter(s => s.subjectId === subj.id).reduce((a, b) => a + b.durationSec, 0);
+          const pct = Math.round((sSec / rangeTotalSec) * 100);
+          return `
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;font-weight:700;margin-bottom:5px;">
+                <span style="display:flex;align-items:center;gap:8px;">
+                  <span style="width:10px;height:10px;border-radius:50%;background:${subj.color};"></span>
+                  <span>${escapeHtml(subj.name)}</span>
+                </span>
+                <span class="tabular">${formatHMS(sSec)} (${pct}%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%;background:${subj.color};"></div>
+              </div>
+            </div>
+          `;
+        }).join("")}</div>`;
+      }
+
+      // 28-Day Heatmap
+      const calEl = document.getElementById("cal-heatmap");
+      const dows = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      let calHtml = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+
+      for (let i = 27; i >= 0; i--) {
+        const dStr = getLocalDateStr(-i);
+        const dayNum = parseInt(dStr.split("-")[2], 10);
+        const hrs = currentUser.sessions.filter(s => s.dateStr === dStr).reduce((a, b) => a + b.durationSec, 0) / 3600;
+        let lvl = "";
+        if (hrs >= 7) lvl = "lvl-4";
+        else if (hrs >= 4.5) lvl = "lvl-3";
+        else if (hrs >= 2) lvl = "lvl-2";
+        else if (hrs > 0) lvl = "lvl-1";
+
+        calHtml += `<div class="cal-cell ${lvl} ${i === 0 ? "today" : ""}" title="${dStr}: ${hrs.toFixed(1)}h">${dayNum}</div>`;
+      }
+      calEl.innerHTML = calHtml;
+    }
+
+    /* ==========================================================================
+       10. DAILY PLANNER & TO-DO LIST
+       ========================================================================== */
+    function renderPlannerView() {
+      document.getElementById("inp-dday-title").value = currentUser.ddayTitle || "";
+      document.getElementById("inp-dday-date").value = currentUser.ddayDate || "";
+      document.getElementById("rng-daily-goal").value = currentUser.dailyGoalHours || 8;
+      document.getElementById("lbl-daily-goal").textContent = `${Number(currentUser.dailyGoalHours || 8).toFixed(1)} hrs`;
+
+      const selSubj = document.getElementById("sel-task-subj");
+      if (currentUser.subjects.length === 0) {
+        selSubj.innerHTML = `<option value="">General Study</option>`;
+      } else {
+        selSubj.innerHTML = currentUser.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
+      }
+
+      const doneCount = currentUser.tasks.filter(t => t.done).length;
+      document.getElementById("planner-done-stat").textContent = `${doneCount}/${currentUser.tasks.length} Done`;
+
+      const container = document.getElementById("tasks-container");
+      if (currentUser.tasks.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center;color:var(--ink-muted);padding:24px 12px;font-size:0.84rem;">
+            No tasks planned yet. Add your first study goal above.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = currentUser.tasks.map(t => {
+        const subj = currentUser.subjects.find(s => s.id === t.subjectId);
+        return `
+          <div class="task-item ${t.done ? "done" : ""}">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
+              <button type="button" class="task-check" onclick="toggleTask('${t.id}')" aria-label="Toggle Task">
+                ${t.done ? "&#10003;" : ""}
+              </button>
+              <div style="min-width:0;">
+                <div class="task-title" style="font-weight:700;font-size:0.9rem;">${escapeHtml(t.title)}</div>
+                <div style="font-size:0.74rem;color:var(--ink-muted);display:flex;align-items:center;gap:8px;margin-top:2px;">
+                  ${subj ? `<span style="color:${subj.color};font-weight:700;">&bull; ${escapeHtml(subj.name)}</span>` : `<span>General</span>`}
+                  <span>${t.mins} min</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${subj ? `<button type="button" class="btn btn-subtle" style="padding:6px 12px;font-size:0.76rem;" onclick="startFocusSession('${subj.id}')">Focus</button>` : ""}
+              <button type="button" style="color:var(--ink-muted);font-size:1.1rem;padding:4px;" onclick="deleteTask('${t.id}')" aria-label="Delete Task">&times;</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateGoalSettings() {
+      currentUser.ddayTitle = document.getElementById("inp-dday-title").value.trim();
+      currentUser.ddayDate = document.getElementById("inp-dday-date").value;
+      currentUser.dailyGoalHours = parseFloat(document.getElementById("rng-daily-goal").value) || 8;
+      document.getElementById("lbl-daily-goal").textContent = `${currentUser.dailyGoalHours.toFixed(1)} hrs`;
+      persistCurrentUser();
+      renderTopHeader();
+    }
+
+    function addTask() {
+      const inp = document.getElementById("inp-task-title");
+      const title = inp.value.trim();
+      if (!title) return;
+      currentUser.tasks.unshift({
+        id: "t_" + Date.now(),
+        title,
+        subjectId: document.getElementById("sel-task-subj").value,
+        mins: parseInt(document.getElementById("sel-task-mins").value, 10) || 60,
+        done: false
+      });
+      inp.value = "";
+      persistCurrentUser();
+      renderPlannerView();
+    }
+
+    function toggleTask(id) {
+      const t = currentUser.tasks.find(item => item.id === id);
+      if (t) {
+        t.done = !t.done;
+        persistCurrentUser();
+        renderPlannerView();
+      }
+    }
+
+    function deleteTask(id) {
+      currentUser.tasks = currentUser.tasks.filter(item => item.id !== id);
+      persistCurrentUser();
+      renderPlannerView();
+    }
+
+    /* ==========================================================================
+       11. ALLOWED STUDY TOOLS & MODAL HELPERS
+       ========================================================================== */
+    function openToolModal(tool) {
+      const title = document.getElementById("tool-modal-title");
+      const body = document.getElementById("tool-modal-body");
+
+      if (tool === "calc") {
+        title.textContent = "Allowed Scientific Calculator";
+        body.innerHTML = `
+          <input id="mini-calc-inp" class="input-field tabular" style="font-size:1.1rem;font-weight:700;margin-bottom:8px;" type="text" placeholder="e.g., (25 * 14) / 5" onkeydown="if(event.key==='Enter') evalMiniCalc()" />
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong id="mini-calc-res" class="tabular" style="font-size:1.2rem;color:var(--accent);">= 0</strong>
+            <button type="button" class="btn btn-primary" style="padding:7px 16px;" onclick="evalMiniCalc()">Calculate</button>
+          </div>
+        `;
+      } else {
+        title.textContent = "Personal Desk Scratchpad";
+        body.innerHTML = `
+          <textarea class="input-field" rows="6" placeholder="Write quick notes during your focus session..." oninput="currentUser.scratchpad=this.value;persistCurrentUser();">${escapeHtml(currentUser.scratchpad || "")}</textarea>
+        `;
+      }
+      document.getElementById("modal-tool").classList.remove("hidden");
+    }
+
+    function evalMiniCalc() {
+      const inp = document.getElementById("mini-calc-inp").value;
+      const out = document.getElementById("mini-calc-res");
+      try {
+        if (!/^[0-9+\-*/().\s]+$/.test(inp)) throw new Error();
+        const res = Function(`"use strict"; return (${inp})`)();
+        out.textContent = `= ${Number(res.toFixed(6))}`;
+      } catch (e) {
+        out.textContent = "Invalid expression";
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    /* ==========================================================================
+       12. SAFE BOOTSTRAP (CHECKS REMEMBERED SESSION OR SHOWS SIGN IN)
+       ========================================================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      applySavedTheme();
+
+      let rememberedUsername = null;
+      try {
+        rememberedUsername = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+      } catch (e) {}
+
+      const users = getAllUsers();
+      if (rememberedUsername && users[rememberedUsername]) {
+        completeLogin(users[rememberedUsername], Boolean(localStorage.getItem(SESSION_KEY)));
+      } else {
+        document.getElementById("view-auth").classList.remove("hidden");
+        document.getElementById("view-app").classList.add("hidden");
+        renderSavedAccountsOnAuth();
+      }
+    });
+  </script>
+</body>
+</html>
